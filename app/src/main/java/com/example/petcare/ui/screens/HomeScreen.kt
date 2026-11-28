@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -93,6 +94,7 @@ fun HomeScreen(
     onCalendarTabClick: () -> Unit = {},
     onMapTabClick: () -> Unit = {},
     onProfileTabClick: () -> Unit = {},
+    onScheduleClick: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val displayName = uiState.userName.ifBlank { userName.ifBlank { "Bạn" } }
@@ -165,6 +167,7 @@ fun HomeScreen(
                     onToggleComplete = { scheduleId ->
                         viewModel.toggleScheduleComplete(scheduleId)
                     },
+                    onScheduleClick = onScheduleClick,
                     onViewAllClick = onCalendarTabClick,
                 )
 
@@ -540,6 +543,7 @@ private fun ServiceCard(
 private fun UpcomingScheduleSection(
     schedules: List<ScheduleModel>,
     onToggleComplete: (String) -> Unit,
+    onScheduleClick: (String) -> Unit = {},
     onViewAllClick: () -> Unit = {},
 ) {
     Column(
@@ -597,6 +601,7 @@ private fun UpcomingScheduleSection(
                     ScheduleCardItem(
                         schedule = schedule,
                         onToggleComplete = { onToggleComplete(schedule.id) },
+                        onClick = { onScheduleClick(schedule.id) },
                     )
                 }
             }
@@ -608,9 +613,12 @@ private fun UpcomingScheduleSection(
 private fun ScheduleCardItem(
     schedule: ScheduleModel,
     onToggleComplete: () -> Unit,
+    onClick: () -> Unit = {},
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(MaterialTheme.colorScheme.outlineVariant)),
@@ -648,12 +656,14 @@ private fun ScheduleCardItem(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = schedule.title,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (schedule.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -669,18 +679,25 @@ private fun ScheduleCardItem(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "  •  ${schedule.timeText.ifEmpty { schedule.dateText }}",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             Box(
                 modifier = Modifier
+                    .widthIn(max = 110.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.secondaryContainer)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -690,6 +707,8 @@ private fun ScheduleCardItem(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

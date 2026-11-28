@@ -190,7 +190,10 @@ fun AppNavHost(
                 onHealthTabClick = { navController.navigateToTab(PetCareTab.HEALTH) },
                 onCalendarTabClick = { navController.navigateToTab(PetCareTab.CALENDAR) },
                 onMapTabClick = { navController.navigateToTab(PetCareTab.MAP) },
-                onProfileTabClick = { navController.navigateToTab(PetCareTab.PROFILE) }
+                onProfileTabClick = { navController.navigateToTab(PetCareTab.PROFILE) },
+                onScheduleClick = { scheduleId ->
+                    navController.navigate(AppRoute.AddEditSchedule.createRoute(scheduleId))
+                }
             )
         }
 
