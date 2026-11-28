@@ -1,6 +1,5 @@
 package com.example.petcare.ui.screens
 
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,11 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -32,14 +29,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,10 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -77,7 +67,6 @@ import kotlinx.coroutines.withContext
 
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileDetailScreen(
     modifier: Modifier = Modifier,
@@ -90,14 +79,11 @@ fun UserProfileDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val userProfile = uiState.userProfile
     val pets = uiState.myPets
-    val accounts = uiState.accounts
 
-    var showAccountBottomSheet by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
     var showEditChoiceDialog by remember { mutableStateOf(false) }
     var showAvatarPicker by remember { mutableStateOf(false) }
     var showCoverPicker by remember { mutableStateOf(false) }
-
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val avatarBitmap = rememberBitmapFromUri(userProfile.avatarUri)
     val coverBitmap = rememberBitmapFromUri(userProfile.headerBgUri)
@@ -356,9 +342,9 @@ fun UserProfileDetailScreen(
 
                 Spacer(modifier = Modifier.height(40.dp))
 
-                // Single "Đổi tài khoản" Button
+                // Button Đăng xuất
                 Button(
-                    onClick = { showAccountBottomSheet = true },
+                    onClick = { showLogoutDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -369,7 +355,7 @@ fun UserProfileDetailScreen(
                     )
                 ) {
                     Text(
-                        text = "Đổi tài khoản",
+                        text = "Đăng xuất tài khoản",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -630,197 +616,50 @@ fun UserProfileDetailScreen(
             )
         }
 
-        // Image 5: "Chuyển tài khoản" Bottom Sheet
-        if (showAccountBottomSheet) {
-            ModalBottomSheet(
-                onDismissRequest = { showAccountBottomSheet = false },
-                sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            ) {
-                AccountSwitchSheetContent(
-                    accounts = accounts,
-                    onSelectAccount = { accountId ->
-                        viewModel.switchAccount(accountId)
-                        showAccountBottomSheet = false
-                    },
-                    onAddNewAccount = { newName ->
-                        if (newName.isNotBlank()) {
-                            viewModel.addAccount(newName)
-                            showAccountBottomSheet = false
-                        }
-                    },
-                    onLogoutClick = {
-                        showAccountBottomSheet = false
-                        onLogoutClick()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountSwitchSheetContent(
-    accounts: List<com.example.petcare.data.repository.AccountUser>,
-    onSelectAccount: (String) -> Unit,
-    onAddNewAccount: (String) -> Unit,
-    onLogoutClick: () -> Unit = {},
-) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var newAccountName by remember { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-    ) {
-        // Drag indicator bar
-        Box(
-            modifier = Modifier
-                .width(40.dp)
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color.White.copy(alpha = 0.6f))
-                .align(Alignment.CenterHorizontally)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Title: Chuyển tài khoản
-        Text(
-            text = "Chuyển tài khoản",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Account list cards matching Image 5
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            accounts.forEachIndexed { index, account ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .clickable { onSelectAccount(account.id) }
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+        // Dialog xác nhận Đăng xuất
+        if (showLogoutDialog) {
+            AlertDialog(
+                onDismissRequest = { showLogoutDialog = false },
+                title = {
+                    Text(
+                        text = "Đăng xuất",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?",
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showLogoutDialog = false
+                            onLogoutClick()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     ) {
-                        Column {
-                            Text(
-                                text = "Tài khoản ${index + 1}",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = account.name,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        if (account.isCurrent) {
-                            Text(
-                                text = "Hiện tại",
-                                fontSize = 13.sp,
-                                fontStyle = FontStyle.Italic,
-                                textDecoration = TextDecoration.Underline,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text("Đăng xuất", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(
+                        onClick = { showLogoutDialog = false },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Hủy", color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        if (showAddDialog) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(12.dp)
-                ) {
-                    BasicTextField(
-                        value = newAccountName,
-                        onValueChange = { newAccountName = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { inner ->
-                            if (newAccountName.isEmpty()) {
-                                Text("Nhập tên tài khoản mới", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            inner()
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        onAddNewAccount(newAccountName)
-                        showAddDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text("Lưu", fontWeight = FontWeight.Bold)
-                }
-            }
-        } else {
-            // Button: Tài khoản mới
-            Button(
-                onClick = { showAddDialog = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Text(
-                    text = "Tài khoản mới",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedButton(
-            onClick = onLogoutClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
-        ) {
-            Text(
-                text = "Đăng xuất & đổi tài khoản khác",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
             )
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
     }
 }
 
