@@ -94,6 +94,7 @@ fun HomeScreen(
     onCalendarTabClick: () -> Unit = {},
     onMapTabClick: () -> Unit = {},
     onProfileTabClick: () -> Unit = {},
+    onScheduleClick: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val displayName = uiState.userName.ifBlank { userName.ifBlank { "Bạn" } }
@@ -166,6 +167,7 @@ fun HomeScreen(
                     onToggleComplete = { scheduleId ->
                         viewModel.toggleScheduleComplete(scheduleId)
                     },
+                    onScheduleClick = onScheduleClick,
                     onViewAllClick = onCalendarTabClick,
                 )
 
@@ -541,6 +543,7 @@ private fun ServiceCard(
 private fun UpcomingScheduleSection(
     schedules: List<ScheduleModel>,
     onToggleComplete: (String) -> Unit,
+    onScheduleClick: (String) -> Unit = {},
     onViewAllClick: () -> Unit = {},
 ) {
     Column(
@@ -598,6 +601,7 @@ private fun UpcomingScheduleSection(
                     ScheduleCardItem(
                         schedule = schedule,
                         onToggleComplete = { onToggleComplete(schedule.id) },
+                        onClick = { onScheduleClick(schedule.id) },
                     )
                 }
             }
@@ -609,9 +613,12 @@ private fun UpcomingScheduleSection(
 private fun ScheduleCardItem(
     schedule: ScheduleModel,
     onToggleComplete: () -> Unit,
+    onClick: () -> Unit = {},
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(MaterialTheme.colorScheme.outlineVariant)),
