@@ -811,7 +811,7 @@ fun MapScreen(
                                     strokeWidth = 2.dp,
                                 )
                                 Text(
-                                    text = "Đang tải cơ sở thú y thật...",
+                                    text = "Đang tải cơ sở thú y...",
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )

@@ -17,3 +17,9 @@ Thumbs.db
 /captures
 .externalNativeBuild
 .cxx
+/app/release/
+*.jks
+*.keystore
+*.p12
+*firebase-adminsdk*.json
+.env

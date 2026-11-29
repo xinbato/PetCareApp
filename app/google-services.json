@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "128631296492-kq6f0fs2cujs22bg1bfpifr1ea2pk9u2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.petcare",
+            "certificate_hash": "78868de2fc7590bfb67daf547f303297b6504a7b"
+          }
+        },
+        {
           "client_id": "128631296492-tnpn0p8iarublhjvjjg4ddhi3stdv6a2.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
