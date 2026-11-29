@@ -42,6 +42,7 @@ import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.ScheduleSkeleton
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.CalendarViewModel
 
 @Composable
@@ -298,7 +299,7 @@ private fun ScheduleCardItem(
                 text = schedule.timeOrDateLabel,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.accentText,
                 modifier = Modifier.width(90.dp)
             )
 

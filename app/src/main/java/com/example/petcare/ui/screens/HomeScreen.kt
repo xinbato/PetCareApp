@@ -65,6 +65,7 @@ import com.example.petcare.ui.components.PetCareTabBar
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.viewmodel.SettingsViewModel
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HomeUiState
 import com.example.petcare.ui.viewmodel.HomeViewModel
 
@@ -203,7 +204,7 @@ private fun HomeTopHeader(
                 Icon(
                     imageVector = Icons.Default.Pets,
                     contentDescription = "Avatar Badge",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -282,14 +283,14 @@ private fun MyPetsSection(
                     text = "(Xem tất cả)",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.accentText,
                 )
             }
             Text(
                 text = "+ Thêm bé mới",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.accentText,
                 modifier = Modifier.clickable { onAddPetClick() },
             )
         }
@@ -510,7 +511,7 @@ private fun ServiceCard(
                 Icon(
                     imageVector = service.icon,
                     contentDescription = service.title,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -566,7 +567,7 @@ private fun UpcomingScheduleSection(
                 text = "Xem tất cả",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.accentText,
                 modifier = Modifier.clickable { onViewAllClick() },
             )
         }
@@ -591,7 +592,7 @@ private fun UpcomingScheduleSection(
                     text = "Chưa có lịch trình nào cho hôm nay",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -681,7 +682,7 @@ private fun ScheduleCardItem(
                         Icon(
                             imageVector = Icons.Default.Pets,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.accentText,
                             modifier = Modifier.size(12.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -689,7 +690,7 @@ private fun ScheduleCardItem(
                             text = schedule.petName,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.accentText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -717,7 +718,7 @@ private fun ScheduleCardItem(
                     text = schedule.description.ifEmpty { "Lịch hẹn" },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

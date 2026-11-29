@@ -117,7 +117,7 @@ fun AddPetOptionScreen(
                             Icon(
                                 imageVector = PetCareIcons.Edit,
                                 contentDescription = "Thủ công",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(26.dp)
                             )
                         }
@@ -163,7 +163,7 @@ fun AddPetOptionScreen(
                             Icon(
                                 imageVector = PetCareIcons.Camera,
                                 contentDescription = "Camera",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(26.dp)
                             )
                         }

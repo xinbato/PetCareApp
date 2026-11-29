@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.example.petcare.R
 import com.example.petcare.ui.components.PetCareTopAppBar
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import kotlinx.coroutines.delay
 
 @Composable
@@ -155,7 +156,7 @@ fun OtpVerificationScreen(
                     text = "00:${countdown.toString().padStart(2, '0')}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.accentText,
                 )
             } else {
                 Text(
@@ -168,7 +169,7 @@ fun OtpVerificationScreen(
                     text = stringResource(R.string.btn_resend_otp),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.accentText,
                     modifier = Modifier.clickable {
                         countdown = 60
                         isTimerRunning = true

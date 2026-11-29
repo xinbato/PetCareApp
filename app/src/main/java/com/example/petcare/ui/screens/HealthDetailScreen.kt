@@ -45,6 +45,7 @@ import com.example.petcare.ui.components.PetCareIcons
 import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.PetCareTabBar
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
 
 @Composable
@@ -214,7 +215,7 @@ fun HealthDetailScreen(
                                 Icon(
                                     imageVector = PetCareIcons.Syringe,
                                     contentDescription = "Tiêm phòng",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.accentText,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -245,7 +246,7 @@ fun HealthDetailScreen(
                                 Icon(
                                     imageVector = PetCareIcons.Pill,
                                     contentDescription = "Thuốc",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.accentText,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -278,7 +279,7 @@ fun HealthDetailScreen(
                             text = "Xem sổ bệnh",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.accentText
                         )
                     }
                 }

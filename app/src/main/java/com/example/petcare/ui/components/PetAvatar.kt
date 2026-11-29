@@ -3,9 +3,11 @@ package com.example.petcare.ui.components
 import android.content.Context
 import android.util.TypedValue
 import androidx.compose.foundation.Image
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -74,11 +76,16 @@ fun PetAvatar(
     }
     val trimmed = photoUri.trim()
     if (trimmed.isBlank()) {
+        val isMonochromePetVector = safeFallback == R.drawable.dog ||
+            safeFallback == R.drawable.cat ||
+            safeFallback == R.drawable.rabbit
+        val vectorTint = if (isMonochromePetVector) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null
         Image(
             painter = painterResource(id = safeFallback),
             contentDescription = contentDescription,
             modifier = modifier,
             contentScale = contentScale,
+            colorFilter = vectorTint,
         )
         return
     }

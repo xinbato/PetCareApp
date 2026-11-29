@@ -174,7 +174,7 @@ fun CheckupHistoryScreen(
                                     text = "${petRecords.size} lần khám",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
@@ -254,7 +254,7 @@ fun CheckupRecordItemCard(
                         Icon(
                             imageVector = PetCareIcons.Stethoscope,
                             contentDescription = "Khám",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -285,7 +285,7 @@ fun CheckupRecordItemCard(
                         text = item.status,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }

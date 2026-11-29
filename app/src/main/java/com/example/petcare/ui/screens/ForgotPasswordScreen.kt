@@ -46,6 +46,7 @@ import com.example.petcare.ui.components.PetCareTextField
 import com.example.petcare.ui.components.PetCareTopAppBar
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.RedError
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.AuthViewModel
 import com.example.petcare.utils.InputType
 import com.example.petcare.utils.InputTypeUtils
@@ -77,7 +78,7 @@ fun ForgotPasswordScreen(
     val helperColor = if (emailOrPhoneType == InputType.UNKNOWN && emailOrPhone.isNotBlank()) {
         RedError
     } else {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.accentText
     }
 
     Column(
@@ -170,7 +171,7 @@ fun ForgotPasswordScreen(
             text = stringResource(R.string.btn_back_to_login),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.accentText,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()

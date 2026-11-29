@@ -70,6 +70,7 @@ import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.ProfileSkeleton
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import androidx.compose.runtime.produceState
 import com.example.petcare.ui.viewmodel.AuthViewModel
 import com.example.petcare.ui.viewmodel.ProfileViewModel
@@ -227,11 +228,12 @@ fun ProfileScreen(
                                     painter = painterResource(id = avatarRes),
                                     contentDescription = "Avatar",
                                     modifier = Modifier.size(40.dp),
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(colorScheme.onSurface),
                                 )
                                 else -> Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = "Avatar",
-                                    tint = colorScheme.primary,
+                                    tint = colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(36.dp),
                                 )
                             }
@@ -302,14 +304,14 @@ fun ProfileScreen(
                 ) {
                     ProfileMenuItem(
                         icon = Icons.Default.Person,
-                        iconTint = colorScheme.primary,
+                        iconTint = colorScheme.accentText,
                         title = "Thông tin cá nhân",
                         onClick = onPersonalInfoClick
                     )
 
                     ProfileMenuItem(
                         icon = Icons.Default.Notifications,
-                        iconTint = colorScheme.primary,
+                        iconTint = colorScheme.accentText,
                         title = "Thông báo & nhắc lịch",
                         onClick = onNotificationRemindersClick
                     )
@@ -330,9 +332,9 @@ fun ProfileScreen(
 
                     ProfileMenuItem(
                         icon = Icons.Default.Pets,
-                        iconTint = colorScheme.primary,
+                        iconTint = colorScheme.accentText,
                         title = "Thú cưng của tôi",
-                        titleColor = colorScheme.primary,
+                        titleColor = colorScheme.accentText,
                         showChevron = false,
                         onClick = onMyPetsClick
                     )

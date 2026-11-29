@@ -38,7 +38,7 @@ import com.example.petcare.R
 import com.example.petcare.ui.components.PetCareTopAppBar
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.RedError
-import com.example.petcare.ui.theme.RedErrorLight
+import com.example.petcare.ui.theme.accentText
 
 @Composable
 fun ErrorScreen(
@@ -75,7 +75,7 @@ fun ErrorScreen(
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
-                    .background(RedErrorLight),
+                    .background(MaterialTheme.colorScheme.errorContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -150,14 +150,14 @@ fun ErrorScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.accentText,
                 ),
             ) {
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.accentText,
                 )
             }
         }

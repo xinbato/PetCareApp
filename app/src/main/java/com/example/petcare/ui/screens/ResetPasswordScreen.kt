@@ -41,6 +41,7 @@ import com.example.petcare.ui.components.PetCareTextField
 import com.example.petcare.ui.components.PetCareTopAppBar
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.RedError
+import com.example.petcare.ui.theme.accentText
 
 @Composable
 fun ResetPasswordScreen(
@@ -71,7 +72,7 @@ fun ResetPasswordScreen(
     val confirmHelperColor = if (!isPasswordMatching && confirmPassword.isNotEmpty()) {
         RedError
     } else {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.accentText
     }
 
     Column(
@@ -102,7 +103,7 @@ fun ResetPasswordScreen(
                 label = stringResource(R.string.label_new_password),
                 placeholder = stringResource(R.string.placeholder_new_password),
                 helperText = passwordHelperText,
-                helperColor = if (isPasswordValid) MaterialTheme.colorScheme.primary else RedError,
+                helperColor = if (isPasswordValid) MaterialTheme.colorScheme.accentText else RedError,
                 visualTransformation = if (isNewPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     Text(
@@ -113,7 +114,7 @@ fun ResetPasswordScreen(
                         },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.accentText,
                         modifier = Modifier
                             .clickable { isNewPasswordVisible = !isNewPasswordVisible }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -142,7 +143,7 @@ fun ResetPasswordScreen(
                         },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.accentText,
                         modifier = Modifier
                             .clickable { isConfirmPasswordVisible = !isConfirmPasswordVisible }
                             .padding(horizontal = 4.dp, vertical = 2.dp),

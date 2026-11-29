@@ -42,6 +42,7 @@ import com.example.petcare.data.model.MedicalRecordEntryModel
 import com.example.petcare.ui.components.KeyboardArrowLeftIcon
 import com.example.petcare.ui.components.PetCareIcons
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
 import java.util.UUID
 
@@ -174,13 +175,13 @@ fun AddNewMedicalRecordBookScreen(
                         Text(
                             text = if (photoAttached) "Đã đính kèm ảnh" else "Ảnh / video",
                             fontSize = 15.sp,
-                            color = if (photoAttached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            color = if (photoAttached) MaterialTheme.colorScheme.accentText else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             fontWeight = if (photoAttached) FontWeight.SemiBold else FontWeight.Normal
                         )
                         Icon(
                             imageVector = if (photoAttached) PetCareIcons.Check else PetCareIcons.Camera,
                             contentDescription = "Ảnh",
-                            tint = if (photoAttached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (photoAttached) MaterialTheme.colorScheme.accentText else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }

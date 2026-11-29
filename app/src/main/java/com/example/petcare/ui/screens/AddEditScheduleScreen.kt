@@ -227,6 +227,7 @@ fun AddEditScheduleScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Normal
                             ),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                             decorationBox = { innerTextField ->
                                 if (title.isEmpty()) {
                                     Text(
@@ -260,6 +261,7 @@ fun AddEditScheduleScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Normal
                         ),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                         decorationBox = { innerTextField ->
                             if (description.isEmpty()) {
                                 Text(

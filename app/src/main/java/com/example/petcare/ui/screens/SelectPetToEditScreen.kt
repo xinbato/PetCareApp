@@ -38,6 +38,7 @@ import com.example.petcare.ui.components.KeyboardArrowLeftIcon
 import com.example.petcare.ui.components.PetCareIcons
 import androidx.compose.material3.MaterialTheme
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.PetManagementViewModel
 
 @Composable
@@ -131,7 +132,7 @@ fun SelectPetToEditScreen(
                             Icon(
                                 imageVector = PetCareIcons.Edit,
                                 contentDescription = "Chỉnh sửa ${pet.name}",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.accentText,
                                 modifier = Modifier.size(20.dp)
                             )
                         }

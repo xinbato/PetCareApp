@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.petcare.ui.components.PetAvatar
 import com.example.petcare.ui.components.PetCareTextField
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.PetManagementViewModel
 import com.example.petcare.utils.DateUtils
 import com.example.petcare.utils.PetPhotoStorage
@@ -229,7 +230,7 @@ fun EditPetScreen(
                         Icon(
                             imageVector = PetCareIcons.Calendar,
                             contentDescription = "Chọn ngày",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.accentText,
                             modifier = Modifier.size(20.dp),
                         )
                     },
@@ -295,7 +296,7 @@ fun EditPetScreen(
                         text = "Xóa thú cưng",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.accentText,
                     )
                 }
 

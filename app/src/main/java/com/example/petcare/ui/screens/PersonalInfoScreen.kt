@@ -227,6 +227,7 @@ private fun InfoInputField(
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface
             ),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { innerTextField ->

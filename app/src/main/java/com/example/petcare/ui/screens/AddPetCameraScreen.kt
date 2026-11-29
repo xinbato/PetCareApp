@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.petcare.data.model.SuggestedVaccine
 import com.example.petcare.ui.components.PetCareTopAppBar
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.PetManagementViewModel
 import com.example.petcare.ui.viewmodel.SettingsViewModel
 import com.example.petcare.utils.DateUtils
@@ -271,7 +272,7 @@ fun AddPetCameraScreen(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = "AI",
-                            tint = colorScheme.primary,
+                            tint = colorScheme.accentText,
                             modifier = Modifier.size(40.dp),
                         )
                         Text(
@@ -453,7 +454,7 @@ fun AddPetCameraScreen(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "OK",
-                                tint = colorScheme.primary,
+                                tint = colorScheme.accentText,
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -662,7 +663,7 @@ fun AddPetCameraScreen(
             ) {
                 Text(
                     text = "Chuyển sang nhập thủ công",
-                    color = colorScheme.primary,
+                    color = colorScheme.accentText,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

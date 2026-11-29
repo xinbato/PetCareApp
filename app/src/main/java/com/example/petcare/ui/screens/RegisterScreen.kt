@@ -49,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import com.example.petcare.ui.components.SocialLoginSection
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.RedError
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.AuthViewModel
 import com.example.petcare.utils.GoogleSignInHelper
 import com.example.petcare.utils.InputType
@@ -82,7 +83,7 @@ fun RegisterScreen(
     val usernameHelperColor = if (!isUsernameValid && username.isNotBlank()) {
         RedError
     } else {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.accentText
     }
 
     val emailOrPhoneType = remember(emailOrPhone) {
@@ -97,7 +98,7 @@ fun RegisterScreen(
     val emailOrPhoneHelperColor = if (emailOrPhoneType == InputType.UNKNOWN && emailOrPhone.isNotBlank()) {
         RedError
     } else {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.accentText
     }
 
     Column(
@@ -174,7 +175,7 @@ fun RegisterScreen(
                         },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.accentText,
                         modifier = Modifier
                             .clickable { isPasswordVisible = !isPasswordVisible }
                             .padding(horizontal = 4.dp, vertical = 2.dp),

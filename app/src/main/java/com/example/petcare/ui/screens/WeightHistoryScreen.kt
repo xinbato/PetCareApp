@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.example.petcare.data.model.AppSettings
 import com.example.petcare.ui.components.PetAvatar
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
 import com.example.petcare.ui.viewmodel.SettingsViewModel
 import com.example.petcare.utils.DateUtils
@@ -197,7 +198,7 @@ fun WeightHistoryScreen(
                                         text = "Hiện tại: $currentWeightText",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = colorScheme.primary
+                                        color = colorScheme.onPrimaryContainer
                                     )
                                 }
                             }
@@ -274,7 +275,7 @@ fun WeightTrendChartCard(
     val minVal = values.minOrNull() ?: 0f
     val maxVal = values.maxOrNull() ?: 1f
     val span = (maxVal - minVal).takeIf { it > 0.05f } ?: 1f
-    val primaryColor = colorScheme.primary
+    val primaryColor = colorScheme.accentText
     val gridColor = colorScheme.outlineVariant.copy(alpha = 0.6f)
 
     Card(
@@ -428,7 +429,7 @@ fun WeightRecordItemCard(
                     Icon(
                         imageVector = PetCareIcons.WeightScale,
                         contentDescription = "Cân nặng",
-                        tint = colorScheme.primary,
+                        tint = colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -459,7 +460,7 @@ fun WeightRecordItemCard(
                     text = item.status,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (item.status == "Ổn định" || item.status == "Khỏe mạnh") colorScheme.primary else colorScheme.tertiary
+                    color = if (item.status == "Ổn định" || item.status == "Khỏe mạnh") colorScheme.onPrimaryContainer else colorScheme.tertiary
                 )
             }
         }

@@ -2,6 +2,7 @@ package com.example.petcare.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -9,32 +10,45 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = LightGreenIcon,
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF1E3B2D),
-    onPrimaryContainer = Color(0xFFBBEAD2),
-    secondary = GreenLight,
-    onSecondary = TextPrimary,
-    secondaryContainer = SurfaceVariantDark,
-    onSecondaryContainer = TextPrimaryDark,
+internal val DarkColorScheme = darkColorScheme(
+    primary = BluePrimaryDark,
+    onPrimary = Color.White,
+    primaryContainer = BlueContainerDark,
+    onPrimaryContainer = Color.White,
+    secondary = BlueSecondaryDark,
+    onSecondary = Color.White,
+    secondaryContainer = BlueSecondaryContainerDark,
+    onSecondaryContainer = Color.White,
+    tertiary = BlueTertiaryDark,
+    onTertiary = Color.White,
+    tertiaryContainer = BlueTertiaryContainerDark,
+    onTertiaryContainer = Color.White,
     background = BackgroundDark,
     onBackground = TextPrimaryDark,
     surface = SurfaceDark,
     onSurface = TextPrimaryDark,
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = TextSecondaryDark,
-    surfaceContainerLowest = Color(0xFF161817),
+    surfaceContainerLowest = Color(0xFF0E1420),
     surfaceContainerLow = SurfaceDark,
+    surfaceContainer = Color(0xFF172133),
+    surfaceContainerHigh = Color(0xFF1D2940),
+    surfaceContainerHighest = Color(0xFF24334F),
     outline = BorderDark,
-    outlineVariant = Color(0xFF282D2A),
+    outlineVariant = Color(0xFF243450),
     error = RedError,
     onError = Color.White,
+    errorContainer = RedErrorDarkContainer,
+    onErrorContainer = Color.White,
 )
 
-private val LightColorScheme = lightColorScheme(
+val ColorScheme.accentText: Color
+    get() = if (background.luminance() < 0.5f) BlueAccentDark else primary
+
+internal val LightColorScheme = lightColorScheme(
     primary = GreenPrimary,
     onPrimary = Color.White,
     primaryContainer = GreenLight,
@@ -55,6 +69,8 @@ private val LightColorScheme = lightColorScheme(
     outlineVariant = BorderLight,
     error = RedError,
     onError = Color.White,
+    errorContainer = RedErrorLight,
+    onErrorContainer = RedError,
 )
 
 @Composable

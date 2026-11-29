@@ -209,7 +209,8 @@ fun AddPetHandmadeScreen(
                                 Image(
                                     painter = painterResource(id = res),
                                     contentDescription = sp,
-                                    modifier = Modifier.size(46.dp)
+                                    modifier = Modifier.size(46.dp),
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(colorScheme.onSurface),
                                 )
                             }
                         }
@@ -298,7 +299,7 @@ fun AddPetHandmadeScreen(
                                     text = g,
                                     fontSize = 15.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) colorScheme.primary else colorScheme.onSurface
+                                    color = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSurface
                                 )
                             }
                         }

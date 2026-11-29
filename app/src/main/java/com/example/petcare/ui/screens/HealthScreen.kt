@@ -44,6 +44,7 @@ import com.example.petcare.ui.components.PetCareIcons
 import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
 
 data class HealthHistoryItem(
@@ -230,7 +231,7 @@ fun HealthPetCard(
                     text = pet.statusText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (pet.statusText == "Khỏe mạnh") colorScheme.primary else colorScheme.error
+                    color = if (pet.statusText == "Khỏe mạnh") colorScheme.accentText else colorScheme.error
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(

@@ -79,11 +79,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,6 +107,7 @@ import com.example.petcare.ui.components.PetCareAdaptiveTabScaffold
 import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.MapViewModel
 import com.example.petcare.ui.viewmodel.SettingsViewModel
 import com.google.android.gms.location.LocationServices
@@ -410,7 +413,7 @@ fun MapScreen(
                                     Icon(
                                         imageVector = Icons.Default.MyLocation,
                                         contentDescription = "Vị trí GPS",
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MaterialTheme.colorScheme.accentText,
                                         modifier = Modifier.size(22.dp),
                                     )
                                 }
@@ -427,7 +430,7 @@ fun MapScreen(
                                     Icon(
                                         imageVector = Icons.Default.LocationOn,
                                         contentDescription = "Xem bản đồ",
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MaterialTheme.colorScheme.accentText,
                                         modifier = Modifier.size(24.dp),
                                     )
                                 }
@@ -454,7 +457,7 @@ fun MapScreen(
                             )
                             Text(
                                 text = "Thử lại",
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clickable { viewModel.retryLastSearch() },
@@ -642,7 +645,7 @@ fun MapScreen(
                                 Icon(
                                     imageVector = Icons.Default.LocationOn,
                                     contentDescription = "Vị trí",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -658,7 +661,7 @@ fun MapScreen(
                                 text = "Đổi",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier
                                     .clickable { showLocationDialog = true }
                                     .padding(start = 8.dp),
@@ -718,7 +721,7 @@ fun MapScreen(
                                 Icon(
                                     imageVector = Icons.Default.LocationOn,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.accentText,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -757,7 +760,7 @@ fun MapScreen(
                                 Icon(
                                     imageVector = Icons.Default.MyLocation,
                                     contentDescription = "Vị trí GPS",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.accentText,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -776,7 +779,7 @@ fun MapScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
                                     contentDescription = "Xem danh sách",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.accentText,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -960,7 +963,7 @@ fun MapScreen(
                                         label = { Text(cat, fontSize = 12.sp) },
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         ),
                                     )
                                 }
@@ -1237,7 +1240,7 @@ private fun SingleMapClinicPreviewCard(
                             text = place.category,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
                     Text(
@@ -1289,7 +1292,7 @@ private fun SingleMapClinicPreviewCard(
                         place.phone.takeIf { it.isNotBlank() },
                     ).joinToString(" • "),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.accentText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1317,7 +1320,7 @@ private fun SingleMapClinicPreviewCard(
                         text = "Xóa",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.clickable { onClearRoute() },
                     )
                 }
@@ -1363,7 +1366,7 @@ private fun SingleMapClinicPreviewCard(
                 MapActionButton(
                     title = "Lưu",
                     icon = if (place.isSaved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    iconTint = if (place.isSaved) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    iconTint = if (place.isSaved) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer,
                     onClick = onSaveToggle,
                     modifier = Modifier.weight(0.85f),
                 )
@@ -1421,6 +1424,11 @@ private fun MapSearchBar(
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
+                textStyle = TextStyle(
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.accentText),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -1468,7 +1476,7 @@ private fun MapSearchBar(
                 Icon(
                     imageVector = Icons.Default.FilterList,
                     contentDescription = "Bộ lọc",
-                    tint = if (hasActiveFilter) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                    tint = if (hasActiveFilter) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -1499,7 +1507,7 @@ private fun CategoryCircleButton(
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -1613,7 +1621,7 @@ private fun NearbyPlaceCard(
                 Icon(
                     imageVector = categoryIcon(place.category),
                     contentDescription = place.category,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(start = 16.dp)
@@ -1650,7 +1658,7 @@ private fun NearbyPlaceCard(
                         text = place.category,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
 
@@ -1687,7 +1695,7 @@ private fun NearbyPlaceCard(
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = "Rating",
-                                tint = MaterialTheme.colorScheme.secondary,
+                                tint = MaterialTheme.colorScheme.accentText,
                                 modifier = Modifier.size(14.dp),
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -1725,7 +1733,7 @@ private fun NearbyPlaceCard(
 private fun MapActionButton(
     title: String,
     icon: ImageVector,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1752,7 +1760,7 @@ private fun MapActionButton(
                 text = title,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }

@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import com.example.petcare.ui.components.PetAvatar
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
 
 @Composable
@@ -276,7 +277,7 @@ fun VaccinationScreen(
                                 text = "Xem trong lịch",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.primary
+                                color = colorScheme.accentText
                             )
                         }
                     }
@@ -337,7 +338,7 @@ fun PetVaccinationSectionHeader(
                 text = "$count mũi tiêm",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = colorScheme.primary
+                color = colorScheme.onPrimaryContainer
             )
         }
     }
@@ -376,7 +377,7 @@ fun VaccinationItemCard(
                         Icon(
                             imageVector = if (isDone) androidx.compose.material.icons.Icons.Default.CheckCircle else androidx.compose.material.icons.Icons.Default.RadioButtonUnchecked,
                             contentDescription = if (isDone) "Đã tiêm" else "Đánh dấu đã tiêm",
-                            tint = if (isDone) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            tint = if (isDone) colorScheme.accentText else colorScheme.onSurfaceVariant,
                         )
                     }
                 } else {
@@ -390,7 +391,7 @@ fun VaccinationItemCard(
                         Icon(
                             imageVector = PetCareIcons.Syringe,
                             contentDescription = item.title,
-                            tint = colorScheme.primary,
+                            tint = colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -423,7 +424,7 @@ fun VaccinationItemCard(
                         text = item.status,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isDone) colorScheme.primary else colorScheme.tertiary
+                        color = if (isDone) colorScheme.onPrimaryContainer else colorScheme.tertiary
                     )
                 }
                 if (onDelete != null) {

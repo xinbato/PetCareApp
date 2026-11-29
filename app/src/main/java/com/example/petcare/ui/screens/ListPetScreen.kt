@@ -60,6 +60,7 @@ import com.example.petcare.ui.components.PetsSkeleton
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.viewmodel.SettingsViewModel
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.PetManagementViewModel
 
 @Composable
@@ -270,7 +271,7 @@ fun ListPetScreen(
                                     text = "Thêm thú cưng",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.primary,
+                                    color = colorScheme.accentText,
                                 )
                             }
                         }
@@ -344,7 +345,7 @@ fun PetListItemCard(
                         text = pet.statusText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (pet.statusText == "Khỏe mạnh") colorScheme.primary else colorScheme.error,
+                        color = if (pet.statusText == "Khỏe mạnh") colorScheme.accentText else colorScheme.error,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -363,7 +364,7 @@ fun PetListItemCard(
                 Icon(
                     imageVector = if (pet.isFavorite) PetCareIcons.StarFilled else PetCareIcons.StarOutline,
                     contentDescription = "Yêu thích",
-                    tint = if (pet.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    tint = if (pet.isFavorite) MaterialTheme.colorScheme.accentText else MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(24.dp)
                 )
             }

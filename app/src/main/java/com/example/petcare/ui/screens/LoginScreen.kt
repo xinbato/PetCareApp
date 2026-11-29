@@ -52,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.petcare.ui.components.SocialLoginSection
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.RedError
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.AuthViewModel
 import com.example.petcare.utils.GoogleSignInHelper
 import com.example.petcare.utils.InputType
@@ -92,7 +93,7 @@ fun LoginScreen(
     val helperColor = if (detectedInputType == InputType.UNKNOWN && emailOrPhone.isNotBlank()) {
         RedError
     } else {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.accentText
     }
 
     LaunchedEffect(Unit) {
@@ -157,7 +158,7 @@ fun LoginScreen(
                         },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.accentText,
                         modifier = Modifier
                             .clickable { isPasswordVisible = !isPasswordVisible }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -177,7 +178,7 @@ fun LoginScreen(
             text = stringResource(R.string.btn_forgot_password),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.accentText,
             modifier = Modifier
                 .clickable { onForgotPasswordClick() }
                 .padding(vertical = 4.dp),
@@ -234,14 +235,14 @@ fun LoginScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.accentText,
                 ),
             ) {
                 Text(
                     text = stringResource(R.string.btn_create_account),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.accentText,
                 )
             }
         }
@@ -279,7 +280,7 @@ fun LoginScreen(
                 text = "Tiếp tục với vai trò Khách",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.accentText,
             )
         }
     }

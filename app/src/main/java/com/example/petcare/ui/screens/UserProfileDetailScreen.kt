@@ -215,13 +215,14 @@ fun UserProfileDetailScreen(
                                     painter = painterResource(id = avatarRes),
                                     contentDescription = "Avatar",
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Crop,
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = "Avatar",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(60.dp)
                                 )
                             }
@@ -495,7 +496,8 @@ fun UserProfileDetailScreen(
                                 Image(
                                     painter = painterResource(id = R.drawable.dog),
                                     contentDescription = "Ảnh đại diện cún",
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(40.dp),
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
                                 )
                             }
 
@@ -515,7 +517,8 @@ fun UserProfileDetailScreen(
                                 Image(
                                     painter = painterResource(id = R.drawable.cat),
                                     contentDescription = "Mèo Luna",
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(40.dp),
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
                                 )
                             }
 
@@ -535,7 +538,7 @@ fun UserProfileDetailScreen(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = "Mặc định",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }

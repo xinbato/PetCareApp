@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.MaterialTheme
 import com.example.petcare.ui.components.PetCareIcons
 import com.example.petcare.ui.theme.PetCareTheme
+import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
 import com.example.petcare.utils.DateUtils
 
@@ -203,7 +204,7 @@ fun MedicationScreen(
                             text = "Xem trong lịch",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.accentText
                         )
                     }
                 }
@@ -239,14 +240,14 @@ fun MedicationItemCard(
                     Icon(
                         imageVector = if (takenToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                         contentDescription = if (takenToday) "Đã uống hôm nay" else "Đánh dấu đã uống hôm nay",
-                        tint = if (takenToday) colorScheme.primary else colorScheme.onSurfaceVariant,
+                        tint = if (takenToday) colorScheme.accentText else colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
                 Icon(
                     imageVector = PetCareIcons.Pill,
                     contentDescription = item.name,
-                    tint = colorScheme.primary,
+                    tint = colorScheme.accentText,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -268,7 +269,7 @@ fun MedicationItemCard(
                     text = if (takenToday) "Đã uống hôm nay" else item.status,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (takenToday) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    color = if (takenToday) colorScheme.accentText else colorScheme.onSurfaceVariant,
                 )
             }
             if (onDelete != null) {
