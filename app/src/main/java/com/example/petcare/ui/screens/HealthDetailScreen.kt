@@ -28,6 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +69,7 @@ fun HealthDetailScreen(
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val pet = uiState.pets.find { it.id == petId } ?: uiState.currentPet ?: viewModel.getSelectedPet()
     val petDisplayName = pet.name.ifBlank { "Thú cưng" }
+    var showEditHealthDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -116,7 +120,7 @@ fun HealthDetailScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable(enabled = pet.id.isNotBlank()) { onEditPetClick(pet.id) }
+                        .clickable(enabled = pet.id.isNotBlank()) { showEditHealthDialog = true }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
@@ -310,6 +314,70 @@ fun HealthDetailScreen(
                 currentTab = PetCareTab.HEALTH,
                 onTabSelected = onTabSelected,
                 modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (showEditHealthDialog) {
+            var statusText by remember(pet.id) { mutableStateOf(pet.statusText) }
+            var temperature by remember(pet.id) { mutableStateOf(pet.temperature) }
+            var activity by remember(pet.id) { mutableStateOf(pet.activity) }
+            var diet by remember(pet.id) { mutableStateOf(pet.diet) }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showEditHealthDialog = false },
+                title = { Text("Cập nhật chỉ số sức khỏe", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = statusText,
+                            onValueChange = { statusText = it },
+                            label = { Text("Tình trạng") },
+                            placeholder = { Text("Ví dụ: Khỏe mạnh") },
+                            singleLine = true,
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = temperature,
+                            onValueChange = { temperature = it },
+                            label = { Text("Nhiệt độ") },
+                            placeholder = { Text("Ví dụ: 38.5°C") },
+                            singleLine = true,
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = activity,
+                            onValueChange = { activity = it },
+                            label = { Text("Hoạt động") },
+                            placeholder = { Text("Ví dụ: Bình thường, năng động") },
+                            singleLine = true,
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = diet,
+                            onValueChange = { diet = it },
+                            label = { Text("Ăn uống") },
+                            placeholder = { Text("Ví dụ: Ăn ngon miệng") },
+                            singleLine = true,
+                        )
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            viewModel.updatePetHealth(
+                                pet.copy(
+                                    statusText = statusText.trim().ifBlank { "Khỏe mạnh" },
+                                    temperature = temperature.trim(),
+                                    activity = activity.trim(),
+                                    diet = diet.trim(),
+                                    lastUpdated = "vừa xong",
+                                )
+                            )
+                            showEditHealthDialog = false
+                        }
+                    ) { Text("Lưu") }
+                },
+                dismissButton = {
+                    androidx.compose.material3.OutlinedButton(onClick = { showEditHealthDialog = false }) {
+                        Text("Hủy")
+                    }
+                },
             )
         }
     }

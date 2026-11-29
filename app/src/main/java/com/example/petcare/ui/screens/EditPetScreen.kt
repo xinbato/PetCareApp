@@ -239,9 +239,21 @@ fun EditPetScreen(
                 // Field 5: Cân nặng
                 PetCareTextField(
                     value = weight,
-                    onValueChange = { weight = it },
-                    label = "Cân nặng",
-                    placeholder = "Ví dụ: 12.4 kg",
+                    onValueChange = { input ->
+                        var hasDot = false
+                        weight = input.filter { ch ->
+                            if (ch.isDigit()) true
+                            else if ((ch == '.' || ch == ',') && !hasDot) {
+                                hasDot = true
+                                true
+                            } else false
+                        }
+                    },
+                    label = "Cân nặng (kg)",
+                    placeholder = "Ví dụ: 12.4",
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
+                    ),
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
