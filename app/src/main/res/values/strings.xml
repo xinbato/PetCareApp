@@ -51,10 +51,10 @@
 
     <!-- Forgot Password Screen -->
     <string name="forgot_password_title">Quên mật khẩu</string>
-    <string name="forgot_password_subtitle">Nhập email hoặc số điện thoại của bạn để nhận mã xác thực OTP khôi phục mật khẩu.</string>
-    <string name="label_email_or_phone">Email / Số điện thoại</string>
-    <string name="placeholder_email_or_phone">Nhập email hoặc số điện thoại</string>
-    <string name="helper_valid_email_phone">Nhập Email hoặc SĐT hợp lệ</string>
+    <string name="forgot_password_subtitle">Nhập email hoặc tên đăng nhập của bạn để nhận liên kết khôi phục mật khẩu.</string>
+    <string name="label_email_or_phone">Email / Tên đăng nhập</string>
+    <string name="placeholder_email_or_phone">Nhập email hoặc tên đăng nhập</string>
+    <string name="helper_valid_email_phone">Nhập Email hoặc tên đăng nhập hợp lệ</string>
     <string name="btn_send_otp">Gửi mã OTP</string>
     <string name="btn_back_to_login">Quay lại đăng nhập</string>
 

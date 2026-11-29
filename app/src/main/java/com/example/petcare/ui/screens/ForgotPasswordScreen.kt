@@ -65,17 +65,19 @@ fun ForgotPasswordScreen(
     var sentEmailTarget by remember { mutableStateOf("") }
 
     val emailOrPhoneType = remember(emailOrPhone) {
-        InputTypeUtils.determineEmailOrPhone(emailOrPhone)
+        InputTypeUtils.determineInputType(emailOrPhone)
     }
+
+    val isSupportedResetInput = emailOrPhoneType == InputType.EMAIL || emailOrPhoneType == InputType.USERNAME
 
     val helperText = when {
         emailOrPhone.isBlank() -> null
         emailOrPhoneType == InputType.EMAIL -> stringResource(R.string.helper_type_email)
-        emailOrPhoneType == InputType.PHONE -> stringResource(R.string.helper_type_phone)
+        emailOrPhoneType == InputType.USERNAME -> stringResource(R.string.helper_type_username)
         else -> stringResource(R.string.helper_valid_email_phone)
     }
 
-    val helperColor = if (emailOrPhoneType == InputType.UNKNOWN && emailOrPhone.isNotBlank()) {
+    val helperColor = if (!isSupportedResetInput && emailOrPhone.isNotBlank()) {
         RedError
     } else {
         MaterialTheme.colorScheme.accentText
