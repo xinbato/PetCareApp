@@ -19,8 +19,8 @@
     <!-- Login Screen -->
     <string name="login_title">Đăng nhập</string>
     <string name="login_subtitle">Theo dõi sức khỏe và lịch chăm sóc</string>
-    <string name="label_login_input">Email/ Số điện thoại/ Tên đăng nhập</string>
-    <string name="placeholder_login_input">Nhập email, số điện thoại hoặc tên đăng nhập</string>
+    <string name="label_login_input">Email / Tên đăng nhập</string>
+    <string name="placeholder_login_input">Nhập email hoặc tên đăng nhập</string>
     <string name="label_password">Mật khẩu</string>
     <string name="placeholder_password">Nhập mật khẩu</string>
     <string name="action_show_password">Hiện</string>
@@ -42,9 +42,9 @@
     <string name="helper_username_min">Ít nhất 3 ký tự</string>
     <string name="label_fullname">Tên người dùng</string>
     <string name="placeholder_fullname">Nhập tên người dùng</string>
-    <string name="label_email_phone">Email / số điện thoại</string>
-    <string name="placeholder_email_phone">Nhập email hoặc số điện thoại</string>
-    <string name="helper_enter_email_phone">Nhập Email hoặc SĐT</string>
+    <string name="label_email_phone">Email</string>
+    <string name="placeholder_email_phone">Nhập email</string>
+    <string name="helper_enter_email_phone">Nhập Email hợp lệ</string>
     <string name="placeholder_create_password">Tạo mật khẩu</string>
     <string name="terms_note">Bằng việc đăng ký, bạn đồng ý với Điều khoản &amp; Quyền riêng tư.</string>
     <string name="btn_doctor_register">Đăng ký tư cách bác sĩ</string>

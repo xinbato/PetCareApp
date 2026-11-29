@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
+import java.util.UUID
 
 data class UserProfileData(
     val name: String = "",
@@ -347,7 +348,7 @@ object PetRepository {
     }
 
     fun addAccount(name: String) {
-        val newId = "a_${System.currentTimeMillis()}"
+        val newId = "a_${UUID.randomUUID()}"
         _accounts.update { it + AccountUser(newId, name, isCurrent = false) }
         switchAccount(newId)
     }
