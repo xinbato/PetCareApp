@@ -319,7 +319,9 @@ fun HealthDetailScreen(
 
         if (showEditHealthDialog) {
             var statusText by remember(pet.id) { mutableStateOf(pet.statusText) }
-            var temperature by remember(pet.id) { mutableStateOf(pet.temperature) }
+            var temperature by remember(pet.id) {
+                mutableStateOf(pet.temperature.filter { it.isDigit() || it == '.' || it == ',' })
+            }
             var activity by remember(pet.id) { mutableStateOf(pet.activity) }
             var diet by remember(pet.id) { mutableStateOf(pet.diet) }
             androidx.compose.material3.AlertDialog(
@@ -336,9 +338,21 @@ fun HealthDetailScreen(
                         )
                         androidx.compose.material3.OutlinedTextField(
                             value = temperature,
-                            onValueChange = { temperature = it },
-                            label = { Text("Nhiệt độ") },
-                            placeholder = { Text("Ví dụ: 38.5°C") },
+                            onValueChange = { input ->
+                                var hasDot = false
+                                temperature = input.filter { ch ->
+                                    if (ch.isDigit()) true
+                                    else if ((ch == '.' || ch == ',') && !hasDot) {
+                                        hasDot = true
+                                        true
+                                    } else false
+                                }
+                            },
+                            label = { Text("Nhiệt độ (°C)") },
+                            placeholder = { Text("Ví dụ: 38.5") },
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
+                            ),
                             singleLine = true,
                         )
                         androidx.compose.material3.OutlinedTextField(
@@ -363,7 +377,7 @@ fun HealthDetailScreen(
                             viewModel.updatePetHealth(
                                 pet.copy(
                                     statusText = statusText.trim().ifBlank { "Khỏe mạnh" },
-                                    temperature = temperature.trim(),
+                                    temperature = temperature.trim().let { if (it.isNotEmpty()) "${it.replace(',', '.')}°C" else "" },
                                     activity = activity.trim(),
                                     diet = diet.trim(),
                                     lastUpdated = "vừa xong",

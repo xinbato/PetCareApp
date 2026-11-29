@@ -59,12 +59,6 @@ fun OnboardingScreen(
     val context = LocalContext.current
     val authState by authViewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
-        authViewModel.tryGoogleAutoSignIn(context) {
-            onGuestSuccessClick()
-        }
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
