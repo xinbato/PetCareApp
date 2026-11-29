@@ -91,6 +91,7 @@ fun AddEditScheduleScreen(
     var dateText by remember { mutableStateOf(existingSchedule?.dateText ?: todayDate) }
     var timeText by remember { mutableStateOf(existingSchedule?.timeText ?: defaultTime) }
     var timeOrDateLabel by remember { mutableStateOf(existingSchedule?.timeOrDateLabel ?: defaultTime) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     // Date Picker Dialog
     val datePickerDialog = remember {
@@ -175,13 +176,7 @@ fun AddEditScheduleScreen(
                 if (isEditing) {
                     Spacer(modifier = Modifier.weight(1f))
                     IconButton(
-                        onClick = {
-                            scheduleId?.let {
-                                NotificationHelper.cancelAlarm(context, it)
-                                viewModel.deleteSchedule(it)
-                            }
-                            onSaved()
-                        }
+                        onClick = { showDeleteDialog = true }
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
@@ -540,6 +535,34 @@ fun AddEditScheduleScreen(
                 }
             }
         }
+    }
+
+    if (showDeleteDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Xóa lịch hẹn", fontWeight = FontWeight.Bold) },
+            text = { Text("Bạn có chắc muốn xóa lịch hẹn này không?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        scheduleId?.let {
+                            NotificationHelper.cancelAlarm(context, it)
+                            viewModel.deleteSchedule(it)
+                        }
+                        onSaved()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedError)
+                ) {
+                    Text("Xóa")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showDeleteDialog = false }) {
+                    Text("Hủy")
+                }
+            }
+        )
     }
 }
 

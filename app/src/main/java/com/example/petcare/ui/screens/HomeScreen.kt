@@ -87,6 +87,7 @@ val defaultServices = listOf(
 fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel = viewModel(),
     userName: String = "",
     onAddPetClick: () -> Unit = {},
     onPetDetailClick: (String) -> Unit = {},
@@ -98,6 +99,7 @@ fun HomeScreen(
     onScheduleClick: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val displayName = uiState.userName.ifBlank { userName.ifBlank { "Bạn" } }
 
     PetCareAdaptiveTabScaffold(
@@ -139,6 +141,7 @@ fun HomeScreen(
                 MyPetsSection(
                     pets = uiState.pets,
                     selectedPetId = uiState.selectedPetId,
+                    settings = settings,
                     onPetSelected = { petId ->
                         viewModel.selectPet(petId)
                         onPetDetailClick(petId)
@@ -256,6 +259,7 @@ private fun HomeTopHeader(
 private fun MyPetsSection(
     pets: List<PetModel>,
     selectedPetId: String,
+    settings: com.example.petcare.data.model.AppSettings,
     onPetSelected: (String) -> Unit,
     onAddPetClick: () -> Unit,
     onViewAllPetsClick: () -> Unit = {},
@@ -320,8 +324,13 @@ private fun MyPetsSection(
             ) {
                 items(pets, key = { it.id }) { pet ->
                     val isSelected = pet.id == selectedPetId
+                    val displayWeight = if (pet.weightKg > 0) {
+                        String.format(java.util.Locale.US, "%.1f %s", settings.toDisplayWeight(pet.weightKg), settings.weightUnitLabel)
+                    } else {
+                        pet.weight
+                    }
                     PetCardItem(
-                        pet = pet,
+                        pet = pet.copy(weight = displayWeight),
                         isSelected = isSelected,
                         onClick = { onPetSelected(pet.id) },
                     )
@@ -524,7 +533,7 @@ private fun ServiceCard(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -532,7 +541,7 @@ private fun ServiceCard(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
