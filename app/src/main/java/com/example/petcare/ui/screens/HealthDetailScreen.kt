@@ -47,12 +47,14 @@ import com.example.petcare.ui.components.PetCareTabBar
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
+import com.example.petcare.ui.viewmodel.SettingsViewModel
 
 @Composable
 fun HealthDetailScreen(
     modifier: Modifier = Modifier,
     petId: String = "",
     viewModel: HealthViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onVaccinationClick: (String) -> Unit = {},
     onMedicationClick: (String) -> Unit = {},
@@ -61,6 +63,7 @@ fun HealthDetailScreen(
     onTabSelected: (PetCareTab) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val pet = uiState.pets.find { it.id == petId } ?: uiState.currentPet ?: viewModel.getSelectedPet()
     val petDisplayName = pet.name.ifBlank { "Thú cưng" }
 
@@ -93,7 +96,7 @@ fun HealthDetailScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Chi tiết sức khỏe",
                         fontSize = 22.sp,
@@ -106,6 +109,16 @@ fun HealthDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Text(
+                    text = "Sửa",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(enabled = pet.id.isNotBlank()) { onEditPetClick(pet.id) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
             }
 
             // Scrollable Content
@@ -168,9 +181,14 @@ fun HealthDetailScreen(
                 }
 
                 // Metric Card 1: Cân nặng
+                val displayWeight = if (pet.weightKg > 0) {
+                    String.format(java.util.Locale.US, "%.1f %s", settings.toDisplayWeight(pet.weightKg), settings.weightUnitLabel)
+                } else {
+                    pet.weight
+                }
                 HealthMetricRowCard(
                     label = "Cân nặng",
-                    value = if (pet.weight.isNotBlank()) "${pet.weight} • ổn định" else "Chưa có dữ liệu"
+                    value = if (displayWeight.isNotBlank()) "$displayWeight • ổn định" else "Chưa có dữ liệu"
                 )
 
                 // Metric Card 2: Nhiệt độ

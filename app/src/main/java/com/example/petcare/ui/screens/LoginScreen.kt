@@ -97,12 +97,6 @@ fun LoginScreen(
         MaterialTheme.colorScheme.accentText
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.tryGoogleAutoSignIn(context) { name ->
-            onLoginSuccessClick(name)
-        }
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
