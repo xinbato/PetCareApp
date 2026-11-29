@@ -152,7 +152,7 @@ fun HelpSupportScreen(
                 if (selectedOption == "contact") {
                     HelpDetailBox(
                         title = "Kênh liên hệ",
-                        body = "Email: support@petcare.vn\nGiờ hỗ trợ: 08:00 - 20:00 (Thứ 2 - Chủ nhật)\nBạn có thể nhập nội dung cần hỗ trợ bên dưới.",
+                        body = "Email: xinlink.xinlink@gmail.com\nGiờ hỗ trợ: 08:00 - 20:00 (Thứ 2 - Chủ nhật)\nBạn có thể nhập nội dung cần hỗ trợ bên dưới.",
                     )
                 }
 

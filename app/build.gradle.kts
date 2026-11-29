@@ -1,21 +1,9 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics.plugin)
 }
-
-val localProperties = Properties().apply {
-    val localPropertiesFile = rootProject.file("local.properties")
-    if (localPropertiesFile.exists()) {
-        localPropertiesFile.inputStream().use { load(it) }
-    }
-}
-val mapsApiKey: String = localProperties.getProperty("MAPS_API_KEY")?.trim()
-    ?: System.getenv("MAPS_API_KEY")?.trim()
-    ?: "YOUR_GOOGLE_MAPS_API_KEY"
 
 android {
     namespace = "com.example.petcare"
@@ -31,8 +19,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {
@@ -58,9 +44,7 @@ android {
 }
 
 dependencies {
-    implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
-    implementation(libs.maps.compose)
     implementation(libs.osmdroid.android)
     implementation(libs.coil.compose)
     implementation(libs.androidx.datastore.preferences)
