@@ -208,9 +208,10 @@ class PetRepositoryTest {
         PetRepository.addSchedule(newSchedule)
         assertNotNull(PetRepository.getScheduleById("s_new"))
 
-        val updatedSchedule = newSchedule.copy(title = "Đi dạo công viên bờ kè")
+        val updatedSchedule = newSchedule.copy(title = "Đi dạo công viên bờ kè", isCompleted = true)
         PetRepository.updateSchedule(updatedSchedule)
         assertEquals("Đi dạo công viên bờ kè", PetRepository.getScheduleById("s_new")?.title)
+        assertEquals(true, PetRepository.getScheduleById("s_new")?.isCompleted)
 
         PetRepository.deleteSchedule("s_new")
         assertNull(PetRepository.getScheduleById("s_new"))

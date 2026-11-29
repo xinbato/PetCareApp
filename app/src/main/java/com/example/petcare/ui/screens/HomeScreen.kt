@@ -626,37 +626,48 @@ private fun ScheduleCardItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (schedule.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.5.dp,
-                            if (schedule.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            CircleShape,
-                        )
                         .clickable { onToggleComplete() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (schedule.isCompleted) {
-                        Text(
-                            text = "✓",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(if (schedule.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
+                            .border(
+                                1.5.dp,
+                                if (schedule.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (schedule.isCompleted) {
+                            Text(
+                                text = "✓",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 8.dp),
+                ) {
                     Text(
                         text = schedule.title,
                         fontSize = 14.sp,

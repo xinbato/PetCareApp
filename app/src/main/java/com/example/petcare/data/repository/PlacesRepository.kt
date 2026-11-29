@@ -4,6 +4,7 @@ import com.example.petcare.R
 import com.example.petcare.data.model.PetPlaceModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,11 +19,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Fetches real veterinary clinics, pet spas, and pet shops via OpenStreetMap Overpass & Nominatim.
+ * Fetches real veterinary clinics, pet spas, pet shops, and road routes via OpenStreetMap & OSRM.
  */
-class PlacesRepository {
+data class RouteInfo(
+    val points: List<Pair<Double, Double>>,
+    val distanceMeters: Double,
+    val durationSeconds: Double,
+)
 
-    suspend fun searchNearbyPetFacilities(
+open class PlacesRepository {
+
+    open suspend fun searchNearbyPetFacilities(
         lat: Double,
         lon: Double,
         radiusMeters: Int = 5000,
@@ -30,7 +37,7 @@ class PlacesRepository {
         try {
             val clampedRadius = radiusMeters.coerceIn(1000, 20000)
             val query = """
-                [out:json][timeout:15];
+                [out:json][timeout:6];
                 (
                   nwr["amenity"="veterinary"](around:$clampedRadius,$lat,$lon);
                   nwr["shop"="pet"](around:$clampedRadius,$lat,$lon);
@@ -41,27 +48,26 @@ class PlacesRepository {
                 out center 50;
             """.trimIndent()
 
+            // Short timeout on Overpass so congested endpoints fall back to fast Nominatim structured tags.
             val overpassPlaces = runCatching {
-                val responseJson = try {
-                    postOverpass(OVERPASS_PRIMARY, query)
-                } catch (primaryErr: Exception) {
-                    if (primaryErr is CancellationException) throw primaryErr
-                    postOverpass(OVERPASS_MIRROR, query)
-                }
+                val responseJson = postOverpass(OVERPASS_PRIMARY, query)
                 parseOverpassPlaces(responseJson, lat, lon)
             }.getOrElse { err ->
                 if (err is CancellationException) throw err
                 null
             }
 
-            if (overpassPlaces != null) {
+            if (!overpassPlaces.isNullOrEmpty()) {
                 return@withContext Result.success(overpassPlaces)
             }
 
-            // Fallback to Nominatim bounded search when Overpass mirrors rate-limit or time out
             val nominatimPlaces = searchNominatimNearby(lat, lon, clampedRadius)
             if (nominatimPlaces != null) {
                 return@withContext Result.success(nominatimPlaces)
+            }
+
+            if (overpassPlaces != null) {
+                return@withContext Result.success(emptyList())
             }
 
             Result.failure(
@@ -76,7 +82,47 @@ class PlacesRepository {
         }
     }
 
-    private fun searchNominatimNearby(
+    open suspend fun fetchRoute(
+        fromLat: Double,
+        fromLon: Double,
+        toLat: Double,
+        toLon: Double,
+    ): Result<RouteInfo> = withContext(Dispatchers.IO) {
+        try {
+            val url = URL(
+                String.format(
+                    Locale.US,
+                    "https://router.project-osrm.org/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson",
+                    fromLon,
+                    fromLat,
+                    toLon,
+                    toLat,
+                )
+            )
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Accept", "application/json")
+                connectTimeout = 8_000
+                readTimeout = 10_000
+            }
+            try {
+                if (conn.responseCode !in 200..299) {
+                    throw IllegalStateException("OSRM HTTP ${conn.responseCode}")
+                }
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                parseOsrmRoute(body)
+            } finally {
+                conn.disconnect()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            Result.failure(IllegalStateException("Không lấy được tuyến đường thực tế lúc này."))
+        }
+    }
+
+    private suspend fun searchNominatimNearby(
         lat: Double,
         lon: Double,
         radiusMeters: Int,
@@ -90,26 +136,34 @@ class PlacesRepository {
         val collected = mutableListOf<PetPlaceModel>()
         var anySuccess = false
 
-        for (keyword in listOf("veterinary", "thú y", "pet")) {
-            runCatching {
+        val keywords = listOf("[amenity=veterinary]", "[shop=pet]", "thú y")
+        for ((index, keyword) in keywords.withIndex()) {
+            if (index == 2 && collected.size >= 8) break
+            if (index > 0) delay(1_100L)
+            val result = runCatching {
                 val q = URLEncoder.encode(keyword, "UTF-8")
                 val url = URL(
-                    "https://nominatim.openstreetmap.org/search?q=$q&format=json&limit=15&addressdetails=1" +
+                    "https://nominatim.openstreetmap.org/search?q=$q&format=json&limit=20&addressdetails=1&extratags=1" +
                         "&viewbox=$minLon,$maxLat,$maxLon,$minLat&bounded=1"
                 )
                 val conn = (url.openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     setRequestProperty("User-Agent", USER_AGENT)
                     setRequestProperty("Accept", "application/json")
-                    connectTimeout = 15_000
-                    readTimeout = 20_000
+                    connectTimeout = 8_000
+                    readTimeout = 10_000
                 }
-                if (conn.responseCode in 200..299) {
-                    anySuccess = true
-                    val body = conn.inputStream.bufferedReader().use { it.readText() }
-                    collected += parseNominatimPlaces(body, lat, lon, defaultKeyword = keyword)
+                try {
+                    if (conn.responseCode in 200..299) {
+                        anySuccess = true
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        collected += parseNominatimPlaces(body, lat, lon, defaultKeyword = keyword)
+                    }
+                } finally {
+                    conn.disconnect()
                 }
             }
+            if (result.exceptionOrNull() is CancellationException) throw result.exceptionOrNull()!!
         }
         return if (anySuccess) {
             collected.distinctBy { it.id }.sortedBy { it.distanceKm }
@@ -118,7 +172,7 @@ class PlacesRepository {
         }
     }
 
-    suspend fun geocodeArea(areaName: String): Result<Pair<Double, Double>> = withContext(Dispatchers.IO) {
+    open suspend fun geocodeArea(areaName: String): Result<Pair<Double, Double>> = withContext(Dispatchers.IO) {
         try {
             val clean = areaName.trim()
             require(clean.isNotEmpty()) { "Vui lòng nhập tên khu vực hoặc quận/thành phố." }
@@ -130,12 +184,16 @@ class PlacesRepository {
                 connectTimeout = 15_000
                 readTimeout = 20_000
             }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                throw IllegalStateException("Nominatim HTTP $code")
+            try {
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    throw IllegalStateException("Nominatim HTTP $code")
+                }
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                parseNominatimCoordinates(body, clean)
+            } finally {
+                conn.disconnect()
             }
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            parseNominatimCoordinates(body, clean)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IllegalArgumentException) {
@@ -152,21 +210,24 @@ class PlacesRepository {
             setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", USER_AGENT)
-            connectTimeout = 15_000
-            readTimeout = 20_000
+            connectTimeout = 5_000
+            readTimeout = 6_000
         }
-        val payload = "data=${URLEncoder.encode(overpassQuery, "UTF-8")}"
-        conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-        val code = conn.responseCode
-        if (code !in 200..299) {
-            throw IllegalStateException("Overpass HTTP $code")
+        return try {
+            val payload = "data=${URLEncoder.encode(overpassQuery, "UTF-8")}"
+            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException("Overpass HTTP $code")
+            }
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
         }
-        return conn.inputStream.bufferedReader().use { it.readText() }
     }
 
     internal companion object {
         private const val OVERPASS_PRIMARY = "https://overpass-api.de/api/interpreter"
-        private const val OVERPASS_MIRROR = "https://overpass.kumi.systems/api/interpreter"
         private const val USER_AGENT = "PetCareApp-Android/1.0"
 
         internal fun parseOverpassPlaces(
@@ -276,16 +337,22 @@ class PlacesRepository {
                 val elLat = item.optString("lat").toDoubleOrNull() ?: continue
                 val elLon = item.optString("lon").toDoubleOrNull() ?: continue
                 val type = item.optString("type")
+                val extratags = item.optJSONObject("extratags")
                 val category = when {
-                    type.contains("vet", ignoreCase = true) || defaultKeyword.contains("vet", ignoreCase = true) ||
+                    type.contains("vet", ignoreCase = true) ||
+                        defaultKeyword.contains("vet", ignoreCase = true) ||
                         defaultKeyword.contains("thú y", ignoreCase = true) -> "Thú y"
-                    type.contains("pet", ignoreCase = true) || defaultKeyword == "pet" -> "Cửa hàng"
+                    type.contains("pet", ignoreCase = true) ||
+                        defaultKeyword.contains("pet", ignoreCase = true) ||
+                        extratags?.optString("shop") == "pet" -> "Cửa hàng"
                     else -> "Spa"
                 }
                 val displayName = item.optString("display_name").trim()
                 val shortName = item.optString("name").trim().ifEmpty {
                     displayName.substringBefore(",").trim().ifEmpty { "Cơ sở thú cưng" }
                 }
+                val phone = extratags?.optString("phone")?.ifBlank { extratags.optString("contact:phone") }.orEmpty()
+                val openingHours = extratags?.optString("opening_hours")?.takeIf { it.isNotBlank() }
                 val distKm = haversineKm(originLat, originLon, elLat, elLon)
                 val distLabel = if (distKm < 1.0) {
                     "${(distKm * 1000).toInt().coerceAtLeast(10)} m"
@@ -311,14 +378,49 @@ class PlacesRepository {
                         distance = distLabel,
                         distanceKm = distKm,
                         address = displayName.ifEmpty { String.format(Locale.US, "Tọa độ: %.4f, %.4f", elLat, elLon) },
+                        phone = phone,
+                        openingHours = openingHours,
                         imageRes = imageRes,
                         lat = elLat,
                         lng = elLon,
-                        statusText = "$distLabel • OpenStreetMap",
+                        statusText = openingHours?.let { "$distLabel • $it" } ?: "$distLabel • OpenStreetMap",
                     )
                 )
             }
             return results.sortedBy { it.distanceKm }
+        }
+
+        internal fun parseOsrmRoute(rawJson: String): Result<RouteInfo> {
+            val root = JSONObject(rawJson)
+            val routes = root.optJSONArray("routes")
+                ?: return Result.failure(IllegalStateException("Không tìm thấy tuyến đường."))
+            if (routes.length() == 0) {
+                return Result.failure(IllegalStateException("Không tìm thấy tuyến đường."))
+            }
+            val first = routes.optJSONObject(0)
+                ?: return Result.failure(IllegalStateException("Không tìm thấy tuyến đường."))
+            val coords = first.optJSONObject("geometry")?.optJSONArray("coordinates")
+                ?: return Result.failure(IllegalStateException("Dữ liệu tuyến đường không hợp lệ."))
+            val points = buildList {
+                for (i in 0 until coords.length()) {
+                    val pair = coords.optJSONArray(i) ?: continue
+                    if (pair.length() >= 2) {
+                        val lon = pair.optDouble(0, Double.NaN)
+                        val lat = pair.optDouble(1, Double.NaN)
+                        if (!lat.isNaN() && !lon.isNaN()) add(lat to lon)
+                    }
+                }
+            }
+            if (points.isEmpty()) {
+                return Result.failure(IllegalStateException("Tuyến đường trống."))
+            }
+            return Result.success(
+                RouteInfo(
+                    points = points,
+                    distanceMeters = first.optDouble("distance", 0.0),
+                    durationSeconds = first.optDouble("duration", 0.0),
+                )
+            )
         }
 
         internal fun parseNominatimCoordinates(rawJson: String, areaLabel: String): Result<Pair<Double, Double>> {

@@ -496,7 +496,9 @@ fun AddEditScheduleScreen(
                             petName = selectedPetName,
                             dateText = dateText,
                             timeText = timeText,
-                            timeOrDateLabel = if (timeOrDateLabel.isBlank()) timeText else timeOrDateLabel
+                            timeOrDateLabel = if (timeOrDateLabel.isBlank()) timeText else timeOrDateLabel,
+                            isCompleted = existingSchedule?.isCompleted ?: false,
+                            reminderEnabled = existingSchedule?.reminderEnabled ?: true,
                         )
                         if (isEditing) {
                             viewModel.updateSchedule(finalSchedule)

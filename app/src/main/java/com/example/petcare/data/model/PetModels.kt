@@ -6,6 +6,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.Exclude
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 
 // shortcut: keeps numeric iconRes field in Firestore for legacy doc compatibility; migrates to string keys if custom icon packs expand
@@ -34,6 +35,9 @@ data class PetModel(
     val iconRes: Int = R.drawable.dog,
     val statusText: String = "Bình thường",
     val statusDetail: String = "",
+    // Explicit PropertyName avoids Kotlin `is*` getter stripping "is" during Firestore toObject().
+    @get:PropertyName("isFavorite")
+    @field:PropertyName("isFavorite")
     val isFavorite: Boolean = false,
     val temperature: String = "",
     val activity: String = "",
@@ -156,6 +160,9 @@ data class ScheduleModel(
     val dateText: String = "",
     val timeText: String = "",
     val timeOrDateLabel: String = "",
+    // Explicit PropertyName keeps Firestore field `isCompleted` aligned with `toObject()`.
+    @get:PropertyName("isCompleted")
+    @field:PropertyName("isCompleted")
     val isCompleted: Boolean = false,
     val userId: String = "",
     val triggerAtMillis: Long = 0L,

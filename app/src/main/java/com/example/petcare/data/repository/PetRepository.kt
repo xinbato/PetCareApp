@@ -1173,7 +1173,8 @@ private fun DocumentSnapshot.toPetModelSafe(): PetModel? = runCatching {
     if (pet != null) {
         val safeIcon = resolvePetIconRes(pet.iconRes, pet.species)
         val kg = if (pet.weightKg > 0.0) pet.weightKg else DateUtils.parseWeightKg(pet.weight)
-        pet.copy(iconRes = safeIcon, weightKg = kg)
+        val fav = if (get("isFavorite") == null) getBoolean("favorite") ?: pet.isFavorite else pet.isFavorite
+        pet.copy(iconRes = safeIcon, weightKg = kg, isFavorite = fav)
     } else null
 }.getOrElse {
     runCatching {
@@ -1196,7 +1197,7 @@ private fun DocumentSnapshot.toPetModelSafe(): PetModel? = runCatching {
             notes = getString("notes") ?: "",
             statusText = getString("statusText") ?: "Bình thường",
             statusDetail = getString("statusDetail") ?: "",
-            isFavorite = getBoolean("isFavorite") ?: false,
+            isFavorite = getBoolean("isFavorite") ?: getBoolean("favorite") ?: false,
             createdByAi = getBoolean("createdByAi") ?: false,
             temperature = getString("temperature") ?: "",
             activity = getString("activity") ?: "",
@@ -1315,8 +1316,14 @@ private fun DocumentSnapshot.toCheckupRecordSafe(): CheckupRecordModel? = runCat
 }
 
 private fun DocumentSnapshot.toScheduleModelSafe(): ScheduleModel? = runCatching {
-    toObject(ScheduleModel::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+    val schedule = toObject(ScheduleModel::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
         ?.copy(id = id)
+    if (schedule != null && get("isCompleted") == null) {
+        val legacyCompleted = getBoolean("completed")
+        if (legacyCompleted != null) schedule.copy(isCompleted = legacyCompleted) else schedule
+    } else {
+        schedule
+    }
 }.getOrElse {
     runCatching {
         ScheduleModel(
@@ -1328,7 +1335,7 @@ private fun DocumentSnapshot.toScheduleModelSafe(): ScheduleModel? = runCatching
             dateText = getString("dateText") ?: "",
             timeText = getString("timeText") ?: "",
             timeOrDateLabel = getString("timeOrDateLabel") ?: "",
-            isCompleted = getBoolean("isCompleted") ?: false,
+            isCompleted = getBoolean("isCompleted") ?: getBoolean("completed") ?: false,
             triggerAtMillis = getLong("triggerAtMillis") ?: 0L,
             reminderEnabled = getBoolean("reminderEnabled") ?: true,
         )

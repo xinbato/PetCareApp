@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.petcare.data.model.AppSettings
 import com.example.petcare.data.model.ThemeMode
@@ -29,6 +30,11 @@ class SettingsRepository(private val context: Context) {
         val DEFAULT_VACCINE_REMINDER_DAYS = intPreferencesKey("default_vaccine_reminder_days")
         val USE_POUNDS = booleanPreferencesKey("use_pounds")
         val DEFAULT_SEARCH_RADIUS_METERS = intPreferencesKey("default_search_radius_meters")
+        val SAVED_PLACE_IDS = stringSetPreferencesKey("saved_place_ids")
+    }
+
+    val savedPlaceIdsFlow: Flow<Set<String>> = appContext.settingsDataStore.data.map { prefs ->
+        prefs[Keys.SAVED_PLACE_IDS] ?: DEFAULT_SAVED_PLACE_IDS
     }
 
     val settingsFlow: Flow<AppSettings> = appContext.settingsDataStore.data.map { prefs ->
@@ -83,5 +89,16 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDefaultSearchRadiusMeters(radiusMeters: Int) {
         appContext.settingsDataStore.edit { it[Keys.DEFAULT_SEARCH_RADIUS_METERS] = radiusMeters.coerceIn(1000, 20000) }
+    }
+
+    suspend fun toggleSavedPlaceId(placeId: String) {
+        appContext.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.SAVED_PLACE_IDS] ?: DEFAULT_SAVED_PLACE_IDS
+            prefs[Keys.SAVED_PLACE_IDS] = if (placeId in current) current - placeId else current + placeId
+        }
+    }
+
+    private companion object {
+        val DEFAULT_SAVED_PLACE_IDS = setOf("p1")
     }
 }

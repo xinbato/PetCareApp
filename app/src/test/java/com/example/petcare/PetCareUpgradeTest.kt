@@ -1,14 +1,35 @@
 package com.example.petcare
 
+import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
 import com.example.petcare.data.model.AppSettings
 import com.example.petcare.data.model.PetModel
+import com.example.petcare.data.model.PetPlaceModel
+import com.example.petcare.data.model.ScheduleModel
 import com.example.petcare.data.model.ThemeMode
 import com.example.petcare.data.model.VaccinationModel
+import com.example.petcare.data.repository.PetRepository
 import com.example.petcare.data.repository.PlacesRepository
+import com.example.petcare.data.repository.RouteInfo
+import com.example.petcare.data.repository.SettingsRepository
 import com.example.petcare.ui.screens.buildPetSummaryText
+import com.example.petcare.ui.viewmodel.MapViewModel
 import com.example.petcare.utils.DateUtils
 import com.example.petcare.utils.GeminiPetScanner
 import com.example.petcare.utils.NotificationHelper
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.util.CustomClassMapper
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -110,7 +131,11 @@ class PetCareUpgradeTest {
                 "lon": "106.7020",
                 "type": "veterinary",
                 "name": "Phòng khám Thú y Sài Gòn",
-                "display_name": "Phòng khám Thú y Sài Gòn, Quận 1, TP. Hồ Chí Minh"
+                "display_name": "Phòng khám Thú y Sài Gòn, Quận 1, TP. Hồ Chí Minh",
+                "extratags": {
+                  "phone": "0909123456",
+                  "opening_hours": "08:00-20:00"
+                }
               }
             ]
         """.trimIndent()
@@ -118,7 +143,30 @@ class PetCareUpgradeTest {
         assertEquals(1, nomPlaces.size)
         assertEquals("Thú y", nomPlaces[0].category)
         assertEquals("Phòng khám Thú y Sài Gòn", nomPlaces[0].name)
+        assertEquals("0909123456", nomPlaces[0].phone)
+        assertEquals("08:00-20:00", nomPlaces[0].openingHours)
         assertTrue(nomPlaces[0].distanceKm > 0.0)
+
+        val osrmJson = """
+            {
+              "routes": [
+                {
+                  "distance": 1450.5,
+                  "duration": 260.0,
+                  "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[106.7009, 10.7769], [106.7020, 10.7800]]
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        val route = PlacesRepository.parseOsrmRoute(osrmJson).getOrNull()
+        assertNotNull(route)
+        assertEquals(2, route!!.points.size)
+        assertEquals(10.7769, route.points[0].first, 0.0001)
+        assertEquals(106.7009, route.points[0].second, 0.0001)
+        assertEquals(1450.5, route.distanceMeters, 0.1)
     }
 
     @Test
@@ -222,5 +270,150 @@ class PetCareUpgradeTest {
         assertTrue(text.contains("4 bệnh mèo"))
         assertTrue(text.contains("4.2 kg"))
         assertFalse(text.contains(Regex("[\uD800-\uDBFF]")))
+    }
+
+    @Test
+    fun `firestore mapping preserves isCompleted and isFavorite property names`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val appName = "test-firestore-mapping"
+        val app = FirebaseApp.getApps(context).firstOrNull { it.name == appName }
+            ?: FirebaseApp.initializeApp(
+                context,
+                FirebaseOptions.Builder()
+                    .setProjectId("test-project")
+                    .setApplicationId("1:123456:android:abcdef")
+                    .setApiKey("test-api-key")
+                    .build(),
+                appName,
+            )
+        val firestore = FirebaseFirestore.getInstance(app)
+
+        val scheduleRef = firestore.document("users/u1/schedules/s_1")
+        val decodedSchedule = CustomClassMapper.convertToCustomClass(
+            mapOf(
+                "title" to "Tiêm ngừa",
+                "petId" to "pet_1",
+                "petName" to "ba",
+                "dateText" to "29/11/2026",
+                "timeText" to "16:50",
+                "isCompleted" to true,
+            ),
+            ScheduleModel::class.java,
+            scheduleRef,
+        )
+        assertEquals("s_1", decodedSchedule.id)
+        assertTrue(decodedSchedule.isCompleted)
+
+        @Suppress("UNCHECKED_CAST")
+        val encodedSchedule = CustomClassMapper.convertToPlainJavaTypes(decodedSchedule) as Map<String, Any?>
+        assertEquals(true, encodedSchedule["isCompleted"])
+
+        val petRef = firestore.document("users/u1/pets/pet_1")
+        val decodedPet = CustomClassMapper.convertToCustomClass(
+            mapOf(
+                "name" to "Milo",
+                "isFavorite" to true,
+            ),
+            PetModel::class.java,
+            petRef,
+        )
+        assertEquals("pet_1", decodedPet.id)
+        assertTrue(decodedPet.isFavorite)
+
+        @Suppress("UNCHECKED_CAST")
+        val encodedPet = CustomClassMapper.convertToPlainJavaTypes(decodedPet) as Map<String, Any?>
+        assertEquals(true, encodedPet["isFavorite"])
+    }
+
+    @Test
+    fun `settingsRepository persists toggled saved place ids`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val repo = SettingsRepository(context)
+        val initial = repo.savedPlaceIdsFlow.first()
+        repo.toggleSavedPlaceId("osm_node_99")
+        val afterAdd = repo.savedPlaceIdsFlow.first()
+        assertEquals("osm_node_99" !in initial, "osm_node_99" in afterAdd)
+        repo.toggleSavedPlaceId("osm_node_99")
+        assertEquals(initial, repo.savedPlaceIdsFlow.first())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `mapViewModel cancels stale searches and clears places when new area has no results`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vmStore = ViewModelStore()
+        try {
+            val hcmGate = CompletableDeferred<Unit>()
+            val fakePlaces = object : PlacesRepository() {
+                override suspend fun searchNearbyPetFacilities(
+                    lat: Double,
+                    lon: Double,
+                    radiusMeters: Int,
+                ): Result<List<PetPlaceModel>> {
+                    return when {
+                        lat == 10.7769 -> {
+                            hcmGate.await()
+                            Result.success(listOf(PetPlaceModel(id = "hcm_1", name = "HCM Vet", lat = lat, lng = lon)))
+                        }
+                        lat == 21.0285 -> Result.success(emptyList())
+                        else -> Result.success(listOf(PetPlaceModel(id = "dn_1", name = "Da Nang Vet", lat = lat, lng = lon)))
+                    }
+                }
+
+                override suspend fun geocodeArea(areaName: String): Result<Pair<Double, Double>> =
+                    if (areaName == "Hà Nội") Result.success(21.0285 to 105.8542)
+                    else Result.success(16.0544 to 108.2022)
+
+                override suspend fun fetchRoute(
+                    fromLat: Double,
+                    fromLon: Double,
+                    toLat: Double,
+                    toLon: Double,
+                ): Result<RouteInfo> = Result.success(
+                    RouteInfo(
+                        points = listOf(fromLat to fromLon, toLat to toLon),
+                        distanceMeters = 1200.0,
+                        durationSeconds = 180.0,
+                    )
+                )
+            }
+
+            PetRepository.resetToDefaults()
+            val vm = MapViewModel(repository = PetRepository, placesRepository = fakePlaces)
+            vmStore.put("test", vm)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.uiState.collect {}
+            }
+
+            // Starts clean without hardcoded mock places before real fetch runs.
+            assertTrue(vm.uiState.value.places.isEmpty())
+
+            // Start a slower HCM search and verify faster Đà Nẵng search cancels it cleanly.
+            vm.loadNearbyFromCoordinates(10.7769, 106.7009, "TP. HCM")
+            vm.searchByAreaName("Đà Nẵng")
+            assertEquals("Đà Nẵng", vm.uiState.value.locationLabel)
+            assertFalse(vm.uiState.value.isLoading)
+            assertEquals(listOf("dn_1"), vm.uiState.value.places.map { it.id })
+
+            // Unblock the stale HCM job and verify it does not overwrite Đà Nẵng.
+            hcmGate.complete(Unit)
+            assertEquals(listOf("dn_1"), vm.uiState.value.places.map { it.id })
+
+            // Requesting route draws real route coordinates and updates routeTargetPlaceId.
+            val dnPlace = vm.uiState.value.places.first()
+            vm.requestRouteTo(dnPlace)
+            assertEquals("dn_1", vm.uiState.value.routeTargetPlaceId)
+            assertEquals(2, vm.uiState.value.activeRoute?.points?.size)
+
+            // Empty result for Hà Nội must clear stale places and active route.
+            vm.searchByAreaName("Hà Nội")
+            assertEquals("Hà Nội", vm.uiState.value.locationLabel)
+            assertTrue(vm.uiState.value.places.isEmpty())
+            assertNull(vm.uiState.value.activeRoute)
+            assertNotNull(vm.uiState.value.errorMessage)
+        } finally {
+            vmStore.clear()
+            Dispatchers.resetMain()
+        }
     }
 }

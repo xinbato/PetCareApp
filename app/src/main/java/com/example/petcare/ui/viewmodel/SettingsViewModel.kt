@@ -24,6 +24,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     val pets = PetRepository.pets
     val vaccinations = PetRepository.vaccinations
+    val savedPlaceIds: StateFlow<Set<String>> = settingsRepository.savedPlaceIdsFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = setOf("p1"),
+        )
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
@@ -59,5 +65,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setDefaultSearchRadiusMeters(radiusMeters: Int) {
         viewModelScope.launch { settingsRepository.setDefaultSearchRadiusMeters(radiusMeters) }
+    }
+
+    fun toggleSavedPlace(placeId: String) {
+        viewModelScope.launch { settingsRepository.toggleSavedPlaceId(placeId) }
     }
 }
