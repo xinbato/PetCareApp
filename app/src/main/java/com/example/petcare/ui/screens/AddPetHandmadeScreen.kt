@@ -263,9 +263,21 @@ fun AddPetHandmadeScreen(
 
                 PetCareTextField(
                     value = weight,
-                    onValueChange = { weight = it },
-                    label = "Cân nặng",
-                    placeholder = "Ví dụ: 6.5 kg"
+                    onValueChange = { input ->
+                        var hasDot = false
+                        weight = input.filter { ch ->
+                            if (ch.isDigit()) true
+                            else if ((ch == '.' || ch == ',') && !hasDot) {
+                                hasDot = true
+                                true
+                            } else false
+                        }
+                    },
+                    label = "Cân nặng (kg)",
+                    placeholder = "Ví dụ: 6.5",
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
+                    )
                 )
 
                 // Gender selector

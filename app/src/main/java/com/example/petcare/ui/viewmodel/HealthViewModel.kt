@@ -95,6 +95,10 @@ class HealthViewModel(
         _filterPetId.value = petId
     }
 
+    fun updatePetHealth(pet: PetModel) {
+        repository.savePet(pet)
+    }
+
     fun addVaccination(vaccination: VaccinationModel) {
         val resolvedName = vaccination.petName.ifBlank {
             uiState.value.pets.find { it.id == vaccination.petId }?.name.orEmpty()
