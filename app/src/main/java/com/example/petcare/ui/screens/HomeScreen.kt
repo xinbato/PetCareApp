@@ -499,7 +499,7 @@ private fun ServiceCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 96.dp),
+        modifier = modifier.height(104.dp),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(MaterialTheme.colorScheme.outlineVariant)),
@@ -507,7 +507,7 @@ private fun ServiceCard(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
