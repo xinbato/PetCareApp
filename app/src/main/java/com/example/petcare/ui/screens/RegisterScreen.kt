@@ -52,7 +52,6 @@ import com.example.petcare.ui.theme.RedError
 import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.AuthViewModel
 import com.example.petcare.utils.GoogleSignInHelper
-import com.example.petcare.utils.InputType
 import com.example.petcare.utils.InputTypeUtils
 
 @Composable
@@ -86,16 +85,15 @@ fun RegisterScreen(
         MaterialTheme.colorScheme.accentText
     }
 
-    val emailOrPhoneType = remember(emailOrPhone) {
-        InputTypeUtils.determineEmailOrPhone(emailOrPhone)
+    val isEmailValid = remember(emailOrPhone) {
+        InputTypeUtils.isEmail(emailOrPhone)
     }
     val emailOrPhoneHelperText = when {
         emailOrPhone.isBlank() -> null
-        emailOrPhoneType == InputType.EMAIL -> stringResource(R.string.helper_type_email)
-        emailOrPhoneType == InputType.PHONE -> stringResource(R.string.helper_type_phone)
+        isEmailValid -> stringResource(R.string.helper_type_email)
         else -> stringResource(R.string.helper_enter_email_phone)
     }
-    val emailOrPhoneHelperColor = if (emailOrPhoneType == InputType.UNKNOWN && emailOrPhone.isNotBlank()) {
+    val emailOrPhoneHelperColor = if (!isEmailValid && emailOrPhone.isNotBlank()) {
         RedError
     } else {
         MaterialTheme.colorScheme.accentText
@@ -221,7 +219,7 @@ fun RegisterScreen(
                     emailOrPhone.isBlank() -> {
                         inlineError = "Vui lòng nhập email"
                     }
-                    emailOrPhoneType != InputType.EMAIL -> {
+                    !isEmailValid -> {
                         inlineError = "Vui lòng đăng ký bằng địa chỉ email hợp lệ"
                     }
                     else -> {

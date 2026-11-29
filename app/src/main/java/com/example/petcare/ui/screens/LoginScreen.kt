@@ -77,20 +77,21 @@ fun LoginScreen(
     val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Input type detection logic — chỉ email mới được đăng nhập Firebase
+    // Input type detection logic — chỉ email hoặc tên đăng nhập được đăng nhập Firebase
     val detectedInputType = remember(emailOrPhone) {
         InputTypeUtils.determineInputType(emailOrPhone)
     }
+    val isSupportedLoginInput =
+        detectedInputType == InputType.EMAIL || detectedInputType == InputType.USERNAME
 
     val helperText = when {
         emailOrPhone.isBlank() -> null
         detectedInputType == InputType.EMAIL -> stringResource(R.string.helper_type_email)
-        detectedInputType == InputType.PHONE -> stringResource(R.string.helper_type_phone)
         detectedInputType == InputType.USERNAME -> stringResource(R.string.helper_type_username)
         else -> stringResource(R.string.helper_invalid_format)
     }
 
-    val helperColor = if (detectedInputType == InputType.UNKNOWN && emailOrPhone.isNotBlank()) {
+    val helperColor = if (!isSupportedLoginInput && emailOrPhone.isNotBlank()) {
         RedError
     } else {
         MaterialTheme.colorScheme.accentText
