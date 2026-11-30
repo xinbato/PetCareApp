@@ -1,11 +1,7 @@
 # PetCareApp
-Ý tưởng, nghiên cứu và phân tích: 
-Nhu cầu thị trường và nỗi đau khách hàng
-Thiếu hồ sơ sức khỏe tập trung: Sổ tiêm chủng, lịch tẩy giun, tiền sử bệnh án thường bị thất lạc hoặc phân tán ở nhiều phòng khám thú y khác nhau.
-Khó khăn khi tìm kiếm dịch vụ tin cậy: Chủ nuôi gặp khó khi tìm spa, phòng khám, dịch vụ thú cưng.
-Hồ sơ sức khỏe số: Lưu trữ sổ tiêm phòng điện tử, nhắc lịch tiêm chủng, uống thuốc, cân nặng và tiền sử dị ứng.
-Thị trường: Ở Việt Nam hầu hết các ứng dụng chăm sóc thú cưng thường chỉ thuộc độc quyền của cơ sở thú y/ hệ thống cụ thể.
-Do đó ứng dụng này sẽ giúp những cá nhân chăm nuôi thú cưng sẽ dễ dàng theo dõi, ghi chú, tìm kiếm cơ sở thú ý gần nhất.
+Hiện nay, người nuôi thú cưng tại Việt Nam đang đối mặt với hai trở ngại lớn: dữ liệu sức khỏe bị phân mảnh (sổ khám bệnh, lịch tiêm phòng, tẩy giun dễ thất lạc qua nhiều lần đổi phòng khám) và thiếu nguồn thông tin đáng tin cậy để tìm kiếm dịch vụ chăm sóc xung quanh. Trong khi đó, các ứng dụng trên thị trường phần lớn chỉ phục vụ nội bộ cho từng chuỗi thú y riêng lẻ.
+
+Ứng dụng được xây dựng nhằm giải quyết triệt để bài toán này bằng cách số hóa toàn bộ hồ sơ y tế, tự động hóa việc nhắc lịch chăm sóc định kỳ và tích hợp bản đồ tìm kiếm cơ sở thú y lân cận, mang lại sự chủ động và tiện lợi tối đa cho người nuôi.
 # Các chức năng cơ bản của ứng dụng:
 <img width="1859" height="546" alt="Preview Images" src="https://github.com/user-attachments/assets/83e40a72-42bd-4e87-8c39-e7909eb9eb05" />
 
