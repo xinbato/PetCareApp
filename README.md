@@ -37,4 +37,4 @@ Trong tương lai ứng dụng sẽ được hỗ trợ thêm chức năng cộn
 [Xem Figma](https://www.figma.com/design/Z2uIUNwtcVolPcncqI0Ar9/PETCARE?node-id=8-2131&t=43AdxWX2wb4ye65x-0)
 
 
-[Tải APK](https://github.com/xinbato/PetCareApp/releases/latest/download/Pet.Care.apk)
+[Tải APK](https://github.com/xinbato/PetCareApp/releases/latest/download/PetCare.apk)
