@@ -19,16 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Pets
@@ -46,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,20 +65,6 @@ import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HomeUiState
 import com.example.petcare.ui.viewmodel.HomeViewModel
-
-data class ServiceUiModel(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector,
-)
-
-val defaultServices = listOf(
-    ServiceUiModel("srv1", "Đặt lịch khám", "Bác sĩ thú y 24/7", Icons.Default.DateRange),
-    ServiceUiModel("srv2", "Nhật ký sức khỏe", "Theo dõi cân nặng & số đo", Icons.Default.Favorite),
-    ServiceUiModel("srv3", "Nhắc nhở ăn uống", "Thiết lập giờ ăn", Icons.Default.Notifications),
-    ServiceUiModel("srv4", "Mẹo chăm sóc", "Kiến thức nuôi bé", Icons.Default.Info),
-)
 
 @Composable
 fun HomeScreen(
@@ -129,65 +110,73 @@ fun HomeScreen(
                 )
             },
         ) {
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .statusBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 16.dp),
+                    .statusBarsPadding(),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                HomeTopHeader(
-                    userName = displayName,
-                    onNotificationClick = { onCalendarTabClick() },
-                )
+                item {
+                    HomeTopHeader(
+                        userName = displayName,
+                        onNotificationClick = { onCalendarTabClick() },
+                    )
+                }
 
-                MyPetsSection(
-                    pets = uiState.pets,
-                    selectedPetId = uiState.selectedPetId,
-                    settings = settings,
-                    onPetSelected = { petId ->
-                        viewModel.selectPet(petId)
-                        onPetDetailClick(petId)
-                    },
-                    onAddPetClick = onAddPetClick,
-                    onViewAllPetsClick = onViewAllPetsClick,
-                )
+                item {
+                    MyPetsSection(
+                        pets = uiState.pets,
+                        selectedPetId = uiState.selectedPetId,
+                        settings = settings,
+                        onPetSelected = { petId ->
+                            viewModel.selectPet(petId)
+                            onPetDetailClick(petId)
+                        },
+                        onAddPetClick = onAddPetClick,
+                        onViewAllPetsClick = onViewAllPetsClick,
+                    )
+                }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                item {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    UpcomingScheduleHeader(onViewAllClick = onCalendarTabClick)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
 
-                QuickServicesSection(
-                    services = defaultServices,
-                    onServiceClick = { serviceId ->
-                        when (serviceId) {
-                            "srv1" -> onCalendarTabClick()
-                            "srv2" -> onHealthTabClick()
-                            "srv3" -> onCalendarTabClick()
-                            "srv4" -> onHealthTabClick()
+                if (uiState.todayItems.isEmpty()) {
+                    item {
+                        EmptyTodayScheduleCard(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
+                } else {
+                    items(
+                        items = uiState.todayItems,
+                        key = { "${it.type}_${it.id}" },
+                    ) { entry ->
+                        Box(
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+                        ) {
+                            ScheduleCardItem(
+                                entry = entry,
+                                onToggleComplete = { viewModel.toggleEntryComplete(entry) },
+                                onClick = {
+                                    when (entry.type) {
+                                        CalendarItemType.SCHEDULE -> onScheduleClick(entry.sourceId)
+                                        CalendarItemType.VACCINATION -> onVaccinationClick(entry.petId)
+                                        CalendarItemType.MEDICATION -> onMedicationClick(entry.petId)
+                                    }
+                                },
+                            )
                         }
-                    },
-                )
+                    }
+                }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                UpcomingScheduleSection(
-                    entries = uiState.todayItems,
-                    onToggleComplete = { entry ->
-                        viewModel.toggleEntryComplete(entry)
-                    },
-                    onEntryClick = { entry ->
-                        when (entry.type) {
-                            CalendarItemType.SCHEDULE -> onScheduleClick(entry.sourceId)
-                            CalendarItemType.VACCINATION -> onVaccinationClick(entry.petId)
-                            CalendarItemType.MEDICATION -> onMedicationClick(entry.petId)
-                        }
-                    },
-                    onViewAllClick = onCalendarTabClick,
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                CareTipsSection()
+                item {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    CareTipsSection()
+                }
             }
         }
     }
@@ -456,176 +445,56 @@ private fun PetCardItem(
 }
 
 @Composable
-private fun QuickServicesSection(
-    services: List<ServiceUiModel>,
-    modifier: Modifier = Modifier,
-    onServiceClick: (String) -> Unit,
+private fun UpcomingScheduleHeader(
+    onViewAllClick: () -> Unit = {},
 ) {
-    if (services.isEmpty()) return
-
-    Column(
-        modifier = modifier
+    Row(
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Dịch vụ & Tiện ích",
+            text = "Lịch trình hôm nay",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        services.chunked(2).forEachIndexed { index, rowServices ->
-            if (index > 0) {
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                rowServices.forEach { service ->
-                    ServiceCard(
-                        service = service,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onServiceClick(service.id) },
-                    )
-                }
-                if (rowServices.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
+        Text(
+            text = "Xem tất cả",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.accentText,
+            modifier = Modifier.clickable { onViewAllClick() },
+        )
     }
 }
 
 @Composable
-private fun ServiceCard(
-    service: ServiceUiModel,
+private fun EmptyTodayScheduleCard(
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.height(104.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(MaterialTheme.colorScheme.outlineVariant)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = service.icon,
-                    contentDescription = service.title,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = service.title,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = service.subtitle,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun UpcomingScheduleSection(
-    entries: List<CalendarEntry>,
-    onToggleComplete: (CalendarEntry) -> Unit,
-    onEntryClick: (CalendarEntry) -> Unit = {},
-    onViewAllClick: () -> Unit = {},
-) {
-    Column(
-        modifier = Modifier
+    Box(
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                RoundedCornerShape(16.dp)
+            )
+            .padding(vertical = 22.dp, horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Lịch trình hôm nay",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "Xem tất cả",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.accentText,
-                modifier = Modifier.clickable { onViewAllClick() },
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (entries.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(16.dp)
-                    )
-                    .padding(vertical = 22.dp, horizontal = 20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Chưa có lịch trình nào cho hôm nay",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                entries.take(3).forEach { entry ->
-                    ScheduleCardItem(
-                        entry = entry,
-                        onToggleComplete = { onToggleComplete(entry) },
-                        onClick = { onEntryClick(entry) },
-                    )
-                }
-            }
-        }
+        Text(
+            text = "Chưa có lịch trình nào cho hôm nay",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

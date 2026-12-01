@@ -461,6 +461,8 @@ fun AppNavHost(
         }
 
         composable(AppRoute.Profile.route) {
+            val authViewModel: AuthViewModel = viewModel()
+            val context = androidx.compose.ui.platform.LocalContext.current
             ProfileScreen(
                 modifier = Modifier.fillMaxSize(),
                 onUserProfileDetailClick = { navController.navigate(AppRoute.UserProfileDetail.route) },
@@ -469,6 +471,14 @@ fun AppNavHost(
                 onSettingsClick = { navController.navigate(AppRoute.Settings.route) },
                 onHelpSupportClick = { navController.navigate(AppRoute.HelpSupport.route) },
                 onMyPetsClick = { navController.navigate(AppRoute.ListPet.route) },
+                onLogoutClick = {
+                    authViewModel.logout(context) {
+                        loggedInUserName = ""
+                        navController.navigate(AppRoute.Onboarding.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                },
                 onTabSelected = { tab -> navController.navigateToTab(tab) }
             )
         }
@@ -515,9 +525,6 @@ fun AppNavHost(
                 onBackClick = { navController.popBackStack() },
                 onNotificationRemindersClick = { navController.navigate(AppRoute.NotificationReminders.route) },
                 onSwitchAccountClick = { navController.navigate(AppRoute.UserProfileDetail.route) },
-                onLogoutClick = {
-                    authViewModel.logout(context, onLoggedOut = navigateToSignedOut)
-                },
                 onDeleteAccountClick = {
                     authViewModel.deleteAccount(
                         context = context,

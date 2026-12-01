@@ -459,8 +459,8 @@ class AuthViewModel : ViewModel() {
     ) {
         GoogleSignInHelper.suppressAutoSignIn = true
         context?.let { NotificationHelper.clearAllReminders(it) }
-        auth.signOut()
         PetRepository.detachUser()
+        auth.signOut()
         resetState()
         if (context == null) {
             onLoggedOut()

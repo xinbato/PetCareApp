@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Notifications
@@ -126,6 +127,7 @@ fun ProfileScreen(
     onSettingsClick: () -> Unit = {},
     onHelpSupportClick: () -> Unit = {},
     onMyPetsClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {},
     onTabSelected: (PetCareTab) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,6 +146,7 @@ fun ProfileScreen(
         mutableStateOf(firebaseUser?.isAnonymous == true || userProfile.isAnonymous)
     }
     var showUpgradeDialog by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
     var upgradeFullName by remember(userProfile.name) { mutableStateOf(userProfile.name.takeUnless { it == "Khách" }.orEmpty()) }
     var upgradeEmail by remember { mutableStateOf("") }
     var upgradePassword by remember { mutableStateOf("") }
@@ -338,11 +341,42 @@ fun ProfileScreen(
                         showChevron = false,
                         onClick = onMyPetsClick
                     )
+
+                    ProfileMenuItem(
+                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        iconTint = colorScheme.error,
+                        title = "Đăng xuất",
+                        titleColor = colorScheme.error,
+                        showChevron = false,
+                        onClick = { showLogoutDialog = true }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(30.dp))
             }
         }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Đăng xuất", fontWeight = FontWeight.Bold) },
+            text = { Text("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogoutClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
+                ) {
+                    Text("Đăng xuất")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showLogoutDialog = false }) { Text("Hủy") }
+            },
+        )
     }
 
     if (showUpgradeDialog) {

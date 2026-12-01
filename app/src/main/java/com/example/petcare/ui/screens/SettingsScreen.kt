@@ -68,7 +68,6 @@ fun SettingsScreen(
     onBackClick: () -> Unit = {},
     onNotificationRemindersClick: () -> Unit = {},
     onSwitchAccountClick: () -> Unit = {},
-    onLogoutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -83,7 +82,6 @@ fun SettingsScreen(
     var showReminderDaysDialog by remember { mutableStateOf(false) }
     var showRadiusDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     Box(
@@ -294,25 +292,6 @@ fun SettingsScreen(
                         .height(54.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(colorScheme.surface)
-                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                        .clickable { showLogoutDialog = true }
-                        .padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = "Đăng xuất",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface,
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colorScheme.surface)
                         .border(1.dp, colorScheme.error.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                         .clickable { showDeleteAccountDialog = true }
                         .padding(horizontal = 20.dp),
@@ -495,28 +474,6 @@ fun SettingsScreen(
                 ) {
                     Text("Đã hiểu")
                 }
-            },
-        )
-    }
-
-    if (showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Đăng xuất", fontWeight = FontWeight.Bold) },
-            text = { Text("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showLogoutDialog = false
-                        onLogoutClick()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
-                ) {
-                    Text("Đăng xuất")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { showLogoutDialog = false }) { Text("Hủy") }
             },
         )
     }
