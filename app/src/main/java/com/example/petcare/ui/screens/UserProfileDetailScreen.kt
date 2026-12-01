@@ -47,6 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import java.io.File
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -85,8 +88,16 @@ fun UserProfileDetailScreen(
     var showAvatarPicker by remember { mutableStateOf(false) }
     var showCoverPicker by remember { mutableStateOf(false) }
 
-    val avatarBitmap = rememberBitmapFromUri(userProfile.avatarUri)
-    val coverBitmap = rememberBitmapFromUri(userProfile.headerBgUri)
+    val avatarModel = remember(userProfile.avatarUri) {
+        userProfile.avatarUri?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            if (it.startsWith("/")) File(it) else it
+        }
+    }
+    val coverModel = remember(userProfile.headerBgUri) {
+        userProfile.headerBgUri?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            if (it.startsWith("/")) File(it) else it
+        }
+    }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -100,6 +111,12 @@ fun UserProfileDetailScreen(
                     PetPhotoStorage.copyUriToInternalStorage(context, picked)
                 }
                 if (!savedUri.isNullOrBlank()) {
+                    val oldAvatar = userProfile.avatarUri
+                    if (!oldAvatar.isNullOrBlank() && oldAvatar != savedUri) {
+                        withContext(Dispatchers.IO) {
+                            PetPhotoStorage.deleteOwnedPetPhoto(context, oldAvatar)
+                        }
+                    }
                     viewModel.updateUserProfile(avatarUri = savedUri)
                 }
             }
@@ -115,6 +132,12 @@ fun UserProfileDetailScreen(
                     PetPhotoStorage.copyUriToInternalStorage(context, picked)
                 }
                 if (!savedUri.isNullOrBlank()) {
+                    val oldCover = userProfile.headerBgUri
+                    if (!oldCover.isNullOrBlank() && oldCover != savedUri) {
+                        withContext(Dispatchers.IO) {
+                            PetPhotoStorage.deleteOwnedPetPhoto(context, oldCover)
+                        }
+                    }
                     viewModel.updateUserProfile(headerBgUri = savedUri)
                 }
             }
@@ -141,9 +164,12 @@ fun UserProfileDetailScreen(
                     .background(currentHeaderBgColor)
                     .statusBarsPadding()
             ) {
-                if (coverBitmap != null) {
-                    Image(
-                        bitmap = coverBitmap,
+                if (coverModel != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(coverModel)
+                            .crossfade(true)
+                            .build(),
                         contentDescription = "Ảnh bìa",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -203,9 +229,12 @@ fun UserProfileDetailScreen(
                             val avatarRes = userProfile.avatarRes?.takeIf {
                                 it == R.drawable.dog || it == R.drawable.cat || it == R.drawable.rabbit
                             }
-                            if (avatarBitmap != null) {
-                                Image(
-                                    bitmap = avatarBitmap,
+                            if (avatarModel != null) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(avatarModel)
+                                        .crossfade(true)
+                                        .build(),
                                     contentDescription = "Avatar",
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
@@ -633,7 +662,11 @@ fun UserProfileDetailScreen(
                 },
                 text = {
                     Text(
-                        text = "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?",
+                        text = if (userProfile.isAnonymous) {
+                            "Bạn đang dùng tài khoản Khách. Nếu đăng xuất mà chưa liên kết Email, toàn bộ dữ liệu thú cưng và lịch hẹn hiện tại sẽ bị xóa vĩnh viễn."
+                        } else {
+                            "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?"
+                        },
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

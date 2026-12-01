@@ -25,7 +25,6 @@ import com.example.petcare.ui.screens.AddPetOptionScreen
 import com.example.petcare.ui.screens.CalendarScreen
 import com.example.petcare.ui.screens.CheckupHistoryScreen
 import com.example.petcare.ui.screens.EditPetScreen
-import com.example.petcare.ui.screens.ErrorScreen
 import com.example.petcare.ui.screens.ForgotPasswordScreen
 import com.example.petcare.ui.screens.HealthDetailScreen
 import com.example.petcare.ui.screens.HealthScreen
@@ -38,14 +37,11 @@ import com.example.petcare.ui.screens.MedicalRecordBookScreen
 import com.example.petcare.ui.screens.MedicationScreen
 import com.example.petcare.ui.screens.NotificationReminderScreen
 import com.example.petcare.ui.screens.OnboardingScreen
-import com.example.petcare.ui.screens.OtpVerificationScreen
 import com.example.petcare.ui.screens.PersonalInfoScreen
 import com.example.petcare.ui.screens.ProfileScreen
 import com.example.petcare.ui.screens.RegisterScreen
-import com.example.petcare.ui.screens.ResetPasswordScreen
 import com.example.petcare.ui.screens.SelectPetToEditScreen
 import com.example.petcare.ui.screens.SettingsScreen
-import com.example.petcare.ui.screens.SuccessScreen
 import com.example.petcare.ui.screens.UserProfileDetailScreen
 import com.example.petcare.ui.screens.VaccinationScreen
 import com.example.petcare.ui.screens.WeightHistoryScreen
@@ -128,7 +124,6 @@ fun AppNavHost(
                         popUpTo(AppRoute.Onboarding.route) { inclusive = true }
                     }
                 },
-                onLoginErrorClick = { navController.navigate(AppRoute.Error.route) },
                 onRegisterClick = { navController.navigate(AppRoute.Register.route) },
                 onForgotPasswordClick = { navController.navigate(AppRoute.ForgotPassword.route) }
             )
@@ -145,8 +140,7 @@ fun AppNavHost(
                     navController.navigate(AppRoute.Home.route) {
                         popUpTo(AppRoute.Onboarding.route) { inclusive = true }
                     }
-                },
-                onRegisterErrorClick = { navController.navigate(AppRoute.Error.route) }
+                }
             )
         }
 
@@ -155,28 +149,6 @@ fun AppNavHost(
                 modifier = Modifier.fillMaxSize(),
                 onBackClick = { navController.popBackStack() },
                 onBackToLoginClick = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = AppRoute.OtpVerification.route,
-            arguments = listOf(navArgument(AppRoute.OtpVerification.ARG_TARGET) { type = NavType.StringType })
-        ) { backStackEntry ->
-            val target = backStackEntry.arguments?.getString(AppRoute.OtpVerification.ARG_TARGET) ?: ""
-            OtpVerificationScreen(
-                modifier = Modifier.fillMaxSize(),
-                targetDestination = target,
-                onBackClick = { navController.popBackStack() },
-                onVerifyClick = { navController.navigate(AppRoute.ResetPassword.route) },
-                onResendClick = {}
-            )
-        }
-
-        composable(AppRoute.ResetPassword.route) {
-            ResetPasswordScreen(
-                modifier = Modifier.fillMaxSize(),
-                onBackClick = { navController.popBackStack() },
-                onResetSuccessClick = { navController.navigate(AppRoute.Success.route) }
             )
         }
 
@@ -561,30 +533,6 @@ fun AppNavHost(
                 modifier = Modifier.fillMaxSize(),
                 settingsViewModel = settingsViewModel,
                 onTabSelected = { tab -> navController.navigateToTab(tab) }
-            )
-        }
-
-        composable(AppRoute.Success.route) {
-            SuccessScreen(
-                modifier = Modifier.fillMaxSize(),
-                onDoneClick = {
-                    navController.navigate(AppRoute.Home.route) {
-                        popUpTo(AppRoute.Home.route) { inclusive = true }
-                    }
-                },
-                onBackClick = {
-                    navController.navigate(AppRoute.Home.route) {
-                        popUpTo(AppRoute.Home.route) { inclusive = true }
-                    }
-                }
-            )
-        }
-
-        composable(AppRoute.Error.route) {
-            ErrorScreen(
-                modifier = Modifier.fillMaxSize(),
-                onRetryClick = { navController.popBackStack() },
-                onBackClick = { navController.popBackStack() }
             )
         }
     }

@@ -1,7 +1,5 @@
 package com.example.petcare.ui.screens
 
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,39 +29,37 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.petcare.R
 import com.example.petcare.data.model.resolvePetIconRes
 import com.example.petcare.ui.components.PetCareAdaptiveTabScaffold
@@ -72,49 +68,10 @@ import com.example.petcare.ui.components.ProfileSkeleton
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.accentText
-import androidx.compose.runtime.produceState
 import com.example.petcare.ui.viewmodel.AuthViewModel
 import com.example.petcare.ui.viewmodel.ProfileViewModel
 import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
-
-@Composable
-fun rememberBitmapFromUri(uriString: String?): ImageBitmap? {
-    val context = LocalContext.current
-    val bitmapState = produceState<ImageBitmap?>(initialValue = null, key1 = uriString) {
-        if (uriString.isNullOrEmpty()) {
-            value = null
-            return@produceState
-        }
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                if (uriString.startsWith("http://", ignoreCase = true) ||
-                    uriString.startsWith("https://", ignoreCase = true)
-                ) {
-                    val conn = (URL(uriString).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 8000
-                        readTimeout = 8000
-                        doInput = true
-                    }
-                    conn.inputStream.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
-                } else if (uriString.startsWith("/")) {
-                    BitmapFactory.decodeFile(uriString)?.asImageBitmap()
-                } else {
-                    val uri = Uri.parse(uriString)
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
-                }
-            }.getOrNull()
-        }
-    }
-    return bitmapState.value
-}
+import java.io.File
 
 @Composable
 fun ProfileScreen(
@@ -136,7 +93,11 @@ fun ProfileScreen(
     val colorScheme = MaterialTheme.colorScheme
 
     val context = LocalContext.current
-    val avatarBitmap = rememberBitmapFromUri(userProfile.avatarUri)
+    val avatarModel = remember(userProfile.avatarUri) {
+        userProfile.avatarUri?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            if (it.startsWith("/")) File(it) else it
+        }
+    }
     val avatarRes = userProfile.avatarRes?.let { resolvePetIconRes(it) }
         ?.takeIf { userProfile.avatarRes == R.drawable.dog || userProfile.avatarRes == R.drawable.cat || userProfile.avatarRes == R.drawable.rabbit }
     val firebaseUser = remember(userProfile.email, userProfile.name, userProfile.isAnonymous) {
@@ -221,8 +182,11 @@ fun ProfileScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             when {
-                                avatarBitmap != null -> Image(
-                                    bitmap = avatarBitmap,
+                                avatarModel != null -> AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(avatarModel)
+                                        .crossfade(true)
+                                        .build(),
                                     contentDescription = "Avatar",
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop,
@@ -361,7 +325,15 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             title = { Text("Đăng xuất", fontWeight = FontWeight.Bold) },
-            text = { Text("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?") },
+            text = {
+                Text(
+                    if (isGuestUser) {
+                        "Bạn đang dùng tài khoản Khách. Nếu đăng xuất mà chưa liên kết Email, toàn bộ dữ liệu thú cưng và lịch hẹn hiện tại sẽ bị xóa vĩnh viễn."
+                    } else {
+                        "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?"
+                    }
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {

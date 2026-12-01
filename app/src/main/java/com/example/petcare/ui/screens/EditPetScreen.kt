@@ -102,6 +102,10 @@ fun EditPetScreen(
                     PetPhotoStorage.copyUriToInternalStorage(context, uri).orEmpty()
                 }
                 if (savedPath.isNotBlank()) {
+                    val previousUnsaved = photoUri
+                    if (previousUnsaved != initialPet.photoUri && previousUnsaved.isNotBlank()) {
+                        PetPhotoStorage.deleteOwnedPetPhoto(context, previousUnsaved)
+                    }
                     photoUri = savedPath
                 }
             }
@@ -276,6 +280,9 @@ fun EditPetScreen(
                             photoUri = photoUri,
                             statusDetail = "Cân nặng $weight",
                         )
+                        if (initialPet.photoUri.isNotBlank() && photoUri != initialPet.photoUri) {
+                            PetPhotoStorage.deleteOwnedPetPhoto(context, initialPet.photoUri)
+                        }
                         viewModel.savePet(updatedPet)
                         onSaved()
                     },

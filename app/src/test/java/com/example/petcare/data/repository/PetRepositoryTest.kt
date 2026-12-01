@@ -29,7 +29,6 @@ class PetRepositoryTest {
         assertTrue(PetRepository.pets.value.isEmpty())
         assertEquals("", PetRepository.currentSelectedPetId.value)
         assertEquals("", PetRepository.getSelectedPet().name)
-        assertTrue(PetRepository.accounts.value.isEmpty())
         assertTrue(PetRepository.vaccinations.value.isEmpty())
         assertTrue(PetRepository.weightRecords.value.isEmpty())
         assertTrue(PetRepository.checkupRecords.value.isEmpty())
@@ -37,27 +36,6 @@ class PetRepositoryTest {
         assertTrue(PetRepository.medicalRecords.value.isEmpty())
         assertTrue(PetRepository.schedules.value.isEmpty())
         assertEquals(5, PetRepository.petPlaces.value.size)
-    }
-
-    @Test
-    fun testAddAndSwitchAccount() {
-        PetRepository.addAccount("Tester")
-        assertEquals(1, PetRepository.accounts.value.size)
-        val firstAcc = PetRepository.accounts.value.first()
-        assertEquals("Tester", firstAcc.name)
-        assertTrue(firstAcc.isCurrent)
-        assertEquals("Tester", PetRepository.userProfile.value.name)
-
-        PetRepository.addAccount("Second")
-        assertEquals(2, PetRepository.accounts.value.size)
-        val secondAcc = PetRepository.accounts.value.last()
-        assertTrue(secondAcc.isCurrent)
-        assertEquals("Second", PetRepository.userProfile.value.name)
-
-        PetRepository.switchAccount(firstAcc.id)
-        val updatedFirst = PetRepository.accounts.value.first { it.id == firstAcc.id }
-        assertTrue(updatedFirst.isCurrent)
-        assertEquals("Tester", PetRepository.userProfile.value.name)
     }
 
     @Test

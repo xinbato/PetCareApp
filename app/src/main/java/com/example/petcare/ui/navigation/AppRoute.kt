@@ -5,13 +5,6 @@ sealed class AppRoute(val route: String) {
     data object Login : AppRoute("login")
     data object Register : AppRoute("register")
     data object ForgotPassword : AppRoute("forgot_password")
-    data object OtpVerification : AppRoute("otp_verification/{target}") {
-        const val ARG_TARGET = "target"
-        fun createRoute(target: String): String = "otp_verification/$target"
-    }
-    data object ResetPassword : AppRoute("reset_password")
-    data object Success : AppRoute("success")
-    data object Error : AppRoute("error")
     data object Home : AppRoute("home")
     data object AddPetOption : AppRoute("add_pet_option")
     data object AddPetCamera : AppRoute("add_pet_camera")
@@ -81,48 +74,4 @@ sealed class AppRoute(val route: String) {
     data object HelpSupport : AppRoute("help_support")
     data object NotificationReminders : AppRoute("notification_reminders")
     data object Map : AppRoute("map")
-}
-
-/**
- * Extension mapping from legacy AppScreen enum to modern AppRoute string.
- */
-fun AppScreen.toRoute(
-    petId: String = "1",
-    target: String = "",
-    scheduleId: String? = null,
-): String = when (this) {
-    AppScreen.ONBOARDING -> AppRoute.Onboarding.route
-    AppScreen.LOGIN -> AppRoute.Login.route
-    AppScreen.REGISTER -> AppRoute.Register.route
-    AppScreen.FORGOT_PASSWORD -> AppRoute.ForgotPassword.route
-    AppScreen.OTP_VERIFICATION -> AppRoute.OtpVerification.createRoute(target)
-    AppScreen.RESET_PASSWORD -> AppRoute.ResetPassword.route
-    AppScreen.SUCCESS -> AppRoute.Success.route
-    AppScreen.ERROR -> AppRoute.Error.route
-    AppScreen.HOME -> AppRoute.Home.route
-    AppScreen.ADD_PET_OPTION -> AppRoute.AddPetOption.route
-    AppScreen.ADD_PET_CAMERA -> AppRoute.AddPetCamera.route
-    AppScreen.ADD_PET_HANDMADE -> AppRoute.AddPetHandmade.createRoute()
-    AppScreen.LIST_PET -> AppRoute.ListPet.route
-    AppScreen.HEALTH -> AppRoute.Health.route
-    AppScreen.SELECT_PET_TO_EDIT -> AppRoute.SelectPetToEdit.route
-    AppScreen.EDIT_PET -> AppRoute.EditPet.createRoute(petId)
-    AppScreen.HEALTH_DETAIL -> AppRoute.HealthDetail.createRoute(petId)
-    AppScreen.VACCINATION -> AppRoute.Vaccination.createRoute(petId)
-    AppScreen.ADD_NEW_VACCINATION -> AppRoute.AddNewVaccination.createRoute(petId)
-    AppScreen.MEDICATION -> AppRoute.Medication.createRoute(petId)
-    AppScreen.ADD_NEW_MEDICATION -> AppRoute.AddNewMedication.createRoute(petId)
-    AppScreen.MEDICATION_RECORD_BOOK -> AppRoute.MedicalRecordBook.createRoute(petId)
-    AppScreen.ADD_NEW_MEDICATION_RECORD_BOOK -> AppRoute.AddNewMedicalRecordBook.createRoute(petId)
-    AppScreen.WEIGHT_HISTORY -> AppRoute.WeightHistory.route
-    AppScreen.CHECKUP_HISTORY -> AppRoute.CheckupHistory.route
-    AppScreen.CALENDAR -> AppRoute.Calendar.route
-    AppScreen.ADD_EDIT_SCHEDULE -> AppRoute.AddEditSchedule.createRoute(scheduleId)
-    AppScreen.PROFILE -> AppRoute.Profile.route
-    AppScreen.USER_PROFILE_DETAIL -> AppRoute.UserProfileDetail.route
-    AppScreen.PERSONAL_INFO -> AppRoute.PersonalInfo.route
-    AppScreen.SETTINGS -> AppRoute.Settings.route
-    AppScreen.HELP_SUPPORT -> AppRoute.HelpSupport.route
-    AppScreen.NOTIFICATION_REMINDERS -> AppRoute.NotificationReminders.route
-    AppScreen.MAP -> AppRoute.Map.route
 }

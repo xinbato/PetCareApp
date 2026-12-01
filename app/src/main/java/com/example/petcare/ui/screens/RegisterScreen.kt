@@ -60,7 +60,6 @@ fun RegisterScreen(
     viewModel: AuthViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onRegisterSuccessClick: (String) -> Unit = {},
-    onRegisterErrorClick: () -> Unit = {},
 ) {
     var username by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }

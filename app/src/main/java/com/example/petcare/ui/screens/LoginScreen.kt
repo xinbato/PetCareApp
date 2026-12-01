@@ -64,7 +64,6 @@ fun LoginScreen(
     viewModel: AuthViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onLoginSuccessClick: (String) -> Unit = {},
-    onLoginErrorClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
 ) {

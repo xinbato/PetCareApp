@@ -25,10 +25,14 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
 import java.util.UUID
@@ -48,15 +52,10 @@ data class UserProfileData(
     val isAnonymous: Boolean = false,
 )
 
-data class AccountUser(
-    val id: String,
-    val name: String,
-    val isCurrent: Boolean = false,
-)
-
 object PetRepository {
     private const val TAG = "PetRepository"
     private const val MAX_BATCH_OPS = 450
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val PET_CHILD_COLLECTIONS = listOf(
         "vaccinations",
         "medications",
@@ -86,9 +85,6 @@ object PetRepository {
 
     private val _userProfile = MutableStateFlow(UserProfileData())
     val userProfile: StateFlow<UserProfileData> = _userProfile.asStateFlow()
-
-    private val _accounts = MutableStateFlow(emptyList<AccountUser>())
-    val accounts: StateFlow<List<AccountUser>> = _accounts.asStateFlow()
 
     private val _pets = MutableStateFlow(emptyList<PetModel>())
     val pets: StateFlow<List<PetModel>> = _pets.asStateFlow()
@@ -202,7 +198,6 @@ object PetRepository {
                         rank = if (isAnon) "Tài khoản Khách" else "Hội viên",
                     )
                 }
-                _accounts.value = listOf(AccountUser(id = userId, name = name, isCurrent = true))
             } else {
                 refreshUserHeaderFromAuth()
             }
@@ -313,7 +308,6 @@ object PetRepository {
                 rank = if (isAnon) "Tài khoản Khách" else "Hội viên",
             )
         }
-        _accounts.value = listOf(AccountUser(id = user.uid, name = resolvedName, isCurrent = true))
     }
 
     private fun removeListeners() {
@@ -337,21 +331,6 @@ object PetRepository {
         attachedUserId = null
         removeListeners()
         resetToDefaults()
-    }
-
-    fun switchAccount(accountId: String) {
-        _accounts.update { list ->
-            list.map { it.copy(isCurrent = it.id == accountId) }
-        }
-        _accounts.value.find { it.id == accountId }?.let { currentAcc ->
-            _userProfile.update { it.copy(name = currentAcc.name) }
-        }
-    }
-
-    fun addAccount(name: String) {
-        val newId = "a_${UUID.randomUUID()}"
-        _accounts.update { it + AccountUser(newId, name, isCurrent = false) }
-        switchAccount(newId)
     }
 
     fun updateUserProfile(
@@ -597,33 +576,32 @@ object PetRepository {
             _currentSelectedPetId.value = _pets.value.firstOrNull()?.id.orEmpty()
         }
 
-        runCatching {
-            val uid = auth.currentUser?.uid ?: return@runCatching
-            val root = firestore.collection("users").document(uid)
-            val petRef = root.collection("pets").document(id)
-            val refs = mutableListOf<DocumentReference>()
-            var remaining = PET_CHILD_COLLECTIONS.size
-
-            for (col in PET_CHILD_COLLECTIONS) {
-                root.collection(col).whereEqualTo("petId", id).get()
-                    .addOnSuccessListener { snap ->
-                        snap.documents.mapTo(refs) { it.reference }
-                    }
-                    .addOnFailureListener { e ->
-                        handleFirestoreError(e, OperationType.LIST, "users/$uid/$col")
-                    }
-                    .addOnCompleteListener {
-                        remaining--
-                        if (remaining == 0) {
-                            // Keep parent pet doc last so retry remains safe if a chunk fails.
-                            refs.add(petRef)
-                            commitBatches(
-                                refs.map { ref -> { b: WriteBatch -> b.delete(ref) } },
-                                "users/$uid/pets/$id",
-                                OperationType.DELETE,
-                            )
-                        }
-                    }
+        val uid = runCatching { auth.currentUser?.uid }.getOrNull() ?: return
+        repoScope.launch {
+            var currentOp = OperationType.LIST
+            var currentPath = "users/$uid/pets/$id"
+            try {
+                val root = firestore.collection("users").document(uid)
+                val refs = mutableListOf<DocumentReference>()
+                for (col in PET_CHILD_COLLECTIONS) {
+                    currentOp = OperationType.LIST
+                    currentPath = "users/$uid/$col"
+                    val snap = root.collection(col).whereEqualTo("petId", id).get().await()
+                    snap.documents.mapTo(refs) { it.reference }
+                }
+                // Keep parent pet doc last so retry remains safe if a chunk fails.
+                refs.add(root.collection("pets").document(id))
+                currentOp = OperationType.DELETE
+                currentPath = "users/$uid/pets/$id"
+                refs.chunked(MAX_BATCH_OPS).forEach { chunk ->
+                    val batch = firestore.batch()
+                    chunk.forEach { batch.delete(it) }
+                    batch.commit().await()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, currentOp, currentPath)
             }
         }
     }
@@ -1098,7 +1076,6 @@ object PetRepository {
     fun resetToDefaults() {
         _isLoading.value = false
         _userProfile.value = UserProfileData(name = "", email = "", phone = null, address = null, dob = null)
-        _accounts.value = emptyList()
         _pets.value = emptyList()
         _vaccinations.value = emptyList()
         _weightRecords.value = emptyList()
