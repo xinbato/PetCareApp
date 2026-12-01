@@ -172,47 +172,45 @@ class PetManagementViewModel(
             isFavorite = false,
             createdByAi = true,
         )
-        repository.savePet(newPet)
+        val vaccinationsToSave = mutableListOf<VaccinationModel>()
+        val schedulesToSave = mutableListOf<ScheduleModel>()
         suggestedVaccines.forEach { vaccine ->
             val vTitle = vaccine.vaccineName.trim()
             if (vTitle.isNotEmpty()) {
                 val scheduledMillis = DateUtils.daysFromNowMillis(vaccine.daysFromNow)
                 val dateLabel = DateUtils.formatDate(scheduledMillis)
                 val noteText = vaccine.notes.trim()
-                repository.addVaccination(
-                    VaccinationModel(
-                        id = UUID.randomUUID().toString(),
-                        petId = petId,
-                        petName = resolvedName,
-                        title = vTitle,
-                        dateTime = dateLabel,
-                        status = "Sắp tới",
-                        scheduledDateMillis = scheduledMillis,
-                        completed = false,
-                        reminderEnabled = true,
-                        reminderDaysBefore = defaultReminderDays.coerceIn(0, 30).toLong(),
-                        notes = noteText,
-                    )
+                vaccinationsToSave += VaccinationModel(
+                    id = UUID.randomUUID().toString(),
+                    petId = petId,
+                    petName = resolvedName,
+                    title = vTitle,
+                    dateTime = dateLabel,
+                    status = "Sắp tới",
+                    scheduledDateMillis = scheduledMillis,
+                    completed = false,
+                    reminderEnabled = true,
+                    reminderDaysBefore = defaultReminderDays.coerceIn(0, 30).toLong(),
+                    notes = noteText,
                 )
                 val scheduleTriggerMillis = NotificationHelper.parseScheduleMillis(dateLabel, "09:00")
                     ?: scheduledMillis
-                repository.addSchedule(
-                    ScheduleModel(
-                        id = UUID.randomUUID().toString(),
-                        title = "Tiêm phòng: $vTitle".take(100),
-                        description = noteText.ifEmpty { "Lịch tiêm đề xuất cho $resolvedName" }.take(300),
-                        petId = petId,
-                        petName = resolvedName,
-                        dateText = dateLabel,
-                        timeText = "09:00",
-                        timeOrDateLabel = "$dateLabel • 09:00",
-                        isCompleted = false,
-                        triggerAtMillis = scheduleTriggerMillis,
-                        reminderEnabled = true,
-                    )
+                schedulesToSave += ScheduleModel(
+                    id = UUID.randomUUID().toString(),
+                    title = "Tiêm phòng: $vTitle".take(100),
+                    description = noteText.ifEmpty { "Lịch tiêm đề xuất cho $resolvedName" }.take(300),
+                    petId = petId,
+                    petName = resolvedName,
+                    dateText = dateLabel,
+                    timeText = "09:00",
+                    timeOrDateLabel = "$dateLabel • 09:00",
+                    isCompleted = false,
+                    triggerAtMillis = scheduleTriggerMillis,
+                    reminderEnabled = true,
                 )
             }
         }
+        repository.savePetWithSuggestions(newPet, vaccinationsToSave, schedulesToSave)
         _isActionSuccess.value = true
         return newPet
     }

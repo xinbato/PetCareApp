@@ -224,4 +224,42 @@ class PetRepositoryTest {
         assertEquals(1, pet1Checkups.size)
         assertEquals("c_new", pet1Checkups.first().id)
     }
+
+    @Test
+    fun testNormalizationMatchesFirestoreRuleLimits() {
+        val pet = PetRepository.normalizePet(
+            PetModel(
+                id = "p_long",
+                name = " ",
+                breed = "b".repeat(80),
+                color = "c".repeat(60),
+            )
+        )
+        assertEquals("Bé cưng", pet.name)
+        assertEquals(60, pet.breed.length)
+        assertEquals(40, pet.color.length)
+
+        val blankRec = PetRepository.normalizeMedicalRecord(
+            MedicalRecordEntryModel(id = "r1", petId = "p_long", activityType = "   ")
+        )
+        assertEquals("Khám bệnh", blankRec.activityType)
+
+        val longRec = PetRepository.normalizeMedicalRecord(
+            MedicalRecordEntryModel(id = "r2", petId = "p_long", activityType = "a".repeat(80))
+        )
+        assertEquals(60, longRec.activityType.length)
+    }
+
+    @Test
+    fun testSavePetWithSuggestionsUpdatesAllLists() {
+        val pet = PetModel(id = "ai_1", name = "Bông", species = "Mèo", createdByAi = true)
+        val vac = VaccinationModel(id = "v_ai_1", petId = "ai_1", title = "Dại", dateTime = "01/01/2027")
+        val sch = ScheduleModel(id = "s_ai_1", petId = "ai_1", title = "Tiêm phòng: Dại")
+
+        PetRepository.savePetWithSuggestions(pet, listOf(vac), listOf(sch))
+
+        assertEquals("Bông", PetRepository.getPetById("ai_1")?.name)
+        assertEquals(1, PetRepository.getVaccinationsForPet("ai_1").size)
+        assertEquals(1, PetRepository.schedules.value.count { it.id == "s_ai_1" })
+    }
 }

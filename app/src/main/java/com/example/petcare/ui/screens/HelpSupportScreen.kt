@@ -1,5 +1,7 @@
 package com.example.petcare.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -152,7 +154,7 @@ fun HelpSupportScreen(
                 if (selectedOption == "contact") {
                     HelpDetailBox(
                         title = "Kênh liên hệ",
-                        body = "Email: xinlink.xinlink@gmail.com\nGiờ hỗ trợ: 08:00 - 20:00 (Thứ 2 - Chủ nhật)\nBạn có thể nhập nội dung cần hỗ trợ bên dưới.",
+                        body = "Email: support.petcare.app@gmail.com\nGiờ hỗ trợ: 08:00 - 20:00 (Thứ 2 - Chủ nhật)\nBạn có thể nhập nội dung cần hỗ trợ bên dưới.",
                     )
                 }
 
@@ -203,36 +205,49 @@ fun HelpSupportScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
-            ) {
-                Button(
-                    onClick = {
-                        val requiresText = selectedOption == "contact" || selectedOption == "report"
-                        if (requiresText && feedbackNote.trim().isEmpty()) {
-                            Toast.makeText(context, "Vui lòng nhập nội dung cần hỗ trợ.", Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        showSuccessMessage = true
-                        feedbackNote = ""
-                        Toast.makeText(context, "Đã ghi nhận yêu cầu hỗ trợ.", Toast.LENGTH_SHORT).show()
-                    },
+            if (selectedOption == "contact" || selectedOption == "report") {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
                 ) {
-                    Text(
-                        text = "Gửi yêu cầu",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Button(
+                        onClick = {
+                            val note = feedbackNote.trim()
+                            if (note.isEmpty()) {
+                                Toast.makeText(context, "Vui lòng nhập nội dung cần hỗ trợ.", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            val subject = if (selectedOption == "report") "[PetCare] Báo lỗi ứng dụng" else "[PetCare] Yêu cầu hỗ trợ"
+                            val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("mailto:support.petcare.app@gmail.com")
+                                putExtra(Intent.EXTRA_SUBJECT, subject)
+                                putExtra(Intent.EXTRA_TEXT, note)
+                            }
+                            val launched = runCatching { context.startActivity(emailIntent) }.isSuccess
+                            if (launched) {
+                                showSuccessMessage = true
+                                feedbackNote = ""
+                                onRequestSent()
+                            } else {
+                                Toast.makeText(context, "Không tìm thấy ứng dụng email trên thiết bị.", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = "Gửi yêu cầu qua email",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

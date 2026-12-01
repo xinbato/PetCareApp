@@ -129,11 +129,12 @@ fun PersonalInfoScreen(
                     placeholder = "Họ và tên"
                 )
 
-                // Field 2: Email
+                // Field 2: Email (read-only; login email is managed by Firebase Auth)
                 InfoInputField(
                     value = email,
-                    onValueChange = { email = it },
-                    placeholder = "Email"
+                    onValueChange = {},
+                    placeholder = "Email (không thể đổi trực tiếp)",
+                    readOnly = true
                 )
 
                 // Field 3: Số điện thoại
@@ -175,7 +176,6 @@ fun PersonalInfoScreen(
                         }
                         viewModel.updateUserProfile(
                             name = trimmedName,
-                            email = email.trim(),
                             phone = phone.trim(),
                             dob = dob.trim(),
                             address = address.trim(),
@@ -207,7 +207,8 @@ fun PersonalInfoScreen(
 private fun InfoInputField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String
+    placeholder: String,
+    readOnly: Boolean = false
 ) {
     Box(
         modifier = Modifier
@@ -228,10 +229,11 @@ private fun InfoInputField(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
+                readOnly = readOnly,
                 textStyle = TextStyle(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (readOnly) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 ),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                 singleLine = true,

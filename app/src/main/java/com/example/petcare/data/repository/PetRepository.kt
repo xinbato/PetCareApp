@@ -428,8 +428,7 @@ object PetRepository {
 
     fun getPetById(id: String): PetModel? = _pets.value.find { it.id == id }
 
-    fun savePet(pet: PetModel) {
-        val existingPet = _pets.value.find { it.id == pet.id }
+    internal fun normalizePet(pet: PetModel): PetModel {
         val resolvedWeightKg = if (pet.weightKg > 0.0) {
             pet.weightKg.coerceIn(0.0, 250.0)
         } else {
@@ -438,17 +437,17 @@ object PetRepository {
         val resolvedWeightText = pet.weight.trim().ifBlank {
             if (resolvedWeightKg > 0.0) String.format(Locale.US, "%.1f kg", resolvedWeightKg) else "Chưa có"
         }
-        val normalized = pet.copy(
-            name = pet.name.trim().take(60),
-            species = pet.species.trim().take(30).ifBlank { "Chó" },
-            breed = pet.breed.trim().take(80),
+        return pet.copy(
+            name = pet.name.trim().take(60).ifBlank { "Bé cưng" },
+            species = pet.species.trim().take(40).ifBlank { "Chó" },
+            breed = pet.breed.trim().take(60),
             dateOfBirth = pet.dateOfBirth.trim().take(30),
             age = pet.age.trim().take(40),
             weight = resolvedWeightText.take(30),
             weightKg = resolvedWeightKg,
             gender = pet.gender.trim().take(20).ifBlank { "Đực" },
             photoUri = pet.photoUri.trim().take(600),
-            color = pet.color.trim().take(60),
+            color = pet.color.trim().take(40),
             notes = pet.notes.trim().take(500),
             statusText = pet.statusText.trim().take(60).ifBlank { "Bình thường" },
             statusDetail = pet.statusDetail.trim().take(160),
@@ -457,6 +456,34 @@ object PetRepository {
             diet = pet.diet.trim().take(200),
             lastUpdated = pet.lastUpdated.trim().take(60),
         )
+    }
+
+    private fun petMutablePayload(normalized: PetModel): MutableMap<String, Any> = mutableMapOf(
+        "name" to normalized.name,
+        "species" to normalized.species,
+        "breed" to normalized.breed,
+        "dateOfBirth" to normalized.dateOfBirth,
+        "age" to normalized.age,
+        "weight" to normalized.weight,
+        "weightKg" to normalized.weightKg,
+        "gender" to normalized.gender,
+        "iconRes" to normalized.safeIconRes,
+        "photoUri" to normalized.photoUri,
+        "color" to normalized.color,
+        "notes" to normalized.notes,
+        "statusText" to normalized.statusText,
+        "statusDetail" to normalized.statusDetail,
+        "isFavorite" to normalized.isFavorite,
+        "temperature" to normalized.temperature,
+        "activity" to normalized.activity,
+        "diet" to normalized.diet,
+        "lastUpdated" to normalized.lastUpdated,
+        "updatedAt" to FieldValue.serverTimestamp(),
+    )
+
+    fun savePet(pet: PetModel) {
+        val existingPet = _pets.value.find { it.id == pet.id }
+        val normalized = normalizePet(pet)
 
         _pets.update { list ->
             val index = list.indexOfFirst { it.id == normalized.id }
@@ -474,28 +501,7 @@ object PetRepository {
             val uid = auth.currentUser?.uid ?: return@runCatching
             val root = firestore.collection("users").document(uid)
             val petRef = root.collection("pets").document(normalized.id)
-            val mutableFields = mutableMapOf<String, Any>(
-                "name" to normalized.name,
-                "species" to normalized.species,
-                "breed" to normalized.breed,
-                "dateOfBirth" to normalized.dateOfBirth,
-                "age" to normalized.age,
-                "weight" to normalized.weight,
-                "weightKg" to normalized.weightKg,
-                "gender" to normalized.gender,
-                "iconRes" to normalized.safeIconRes,
-                "photoUri" to normalized.photoUri,
-                "color" to normalized.color,
-                "notes" to normalized.notes,
-                "statusText" to normalized.statusText,
-                "statusDetail" to normalized.statusDetail,
-                "isFavorite" to normalized.isFavorite,
-                "temperature" to normalized.temperature,
-                "activity" to normalized.activity,
-                "diet" to normalized.diet,
-                "lastUpdated" to normalized.lastUpdated,
-                "updatedAt" to FieldValue.serverTimestamp(),
-            )
+            val mutableFields = petMutablePayload(normalized)
 
             if (existingPet == null) {
                 val createPayload = mutableFields + mapOf(
@@ -519,6 +525,71 @@ object PetRepository {
                             _userMessage.value = "Không thể cập nhật hồ sơ lên đám mây."
                         }
                 }
+            }
+        }
+    }
+
+    fun savePetWithSuggestions(
+        pet: PetModel,
+        vaccinations: List<VaccinationModel>,
+        schedules: List<ScheduleModel>,
+    ) {
+        val normalizedPet = normalizePet(pet)
+        val normalizedVacs = vaccinations.map { normalizeVaccination(it) }
+        val normalizedSchedules = schedules.map { normalizeSchedule(it) }
+
+        _pets.update { list ->
+            val index = list.indexOfFirst { it.id == normalizedPet.id }
+            if (index != -1) list.toMutableList().apply { set(index, normalizedPet) } else list + normalizedPet
+        }
+        if (_currentSelectedPetId.value.isBlank()) {
+            _currentSelectedPetId.value = normalizedPet.id
+        }
+        if (normalizedVacs.isNotEmpty()) {
+            val newIds = normalizedVacs.map { it.id }.toSet()
+            _vaccinations.update { normalizedVacs + it.filterNot { item -> item.id in newIds } }
+        }
+        if (normalizedSchedules.isNotEmpty()) {
+            _schedules.update { it + normalizedSchedules }
+        }
+
+        val uid = runCatching { auth.currentUser?.uid }.getOrNull() ?: return
+        repoScope.launch {
+            var op = OperationType.CREATE
+            var path = "users/$uid/pets/${normalizedPet.id}"
+            try {
+                val root = firestore.collection("users").document(uid)
+                val petPayload = petMutablePayload(normalizedPet) + mapOf(
+                    "userId" to uid,
+                    "createdByAi" to normalizedPet.createdByAi,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                )
+                // Commit pet first so server-side petExists() passes for child records.
+                root.collection("pets").document(normalizedPet.id).set(petPayload).await()
+
+                val childOps = buildList<(WriteBatch) -> Unit> {
+                    normalizedVacs.forEach { vac ->
+                        add { batch ->
+                            batch.set(root.collection("vaccinations").document(vac.id), vaccinationPayload(uid, vac))
+                        }
+                    }
+                    normalizedSchedules.forEach { sch ->
+                        add { batch ->
+                            batch.set(root.collection("schedules").document(sch.id), schedulePayload(uid, sch))
+                        }
+                    }
+                }
+                path = "users/$uid/pets/${normalizedPet.id}/children"
+                childOps.chunked(MAX_BATCH_OPS).forEach { chunk ->
+                    val batch = firestore.batch()
+                    chunk.forEach { it(batch) }
+                    batch.commit().await()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, op, path)
+                _userMessage.value = "Không thể lưu đầy đủ hồ sơ AI lên đám mây."
             }
         }
     }
@@ -651,15 +722,15 @@ object PetRepository {
     fun getVaccinationsForPet(petId: String): List<VaccinationModel> =
         _vaccinations.value.filter { it.petId == petId }
 
-    fun addVaccination(vaccination: VaccinationModel) {
+    internal fun normalizeVaccination(vaccination: VaccinationModel): VaccinationModel {
         val petName = vaccination.petName.ifBlank { getPetById(vaccination.petId)?.name.orEmpty() }
         val schedMillis = vaccination.scheduledDateMillis.takeIf { it > 0L }
             ?: DateUtils.parseDateMillis(vaccination.dateTime)
             ?: 0L
         val isCompleted = vaccination.completed || vaccination.status.equals("Đã tiêm", ignoreCase = true)
-        val normalized = vaccination.copy(
+        return vaccination.copy(
             petName = petName.take(60),
-            title = vaccination.title.trim().take(100),
+            title = vaccination.title.trim().take(100).ifBlank { "Tiêm phòng" },
             dateTime = vaccination.dateTime.trim().take(40),
             status = vaccination.status.trim().take(40).ifBlank { if (isCompleted) "Đã tiêm" else "Sắp tới" },
             scheduledDateMillis = schedMillis.coerceAtLeast(0L),
@@ -667,27 +738,33 @@ object PetRepository {
             reminderDaysBefore = vaccination.reminderDaysBefore.coerceIn(0L, 30L),
             notes = vaccination.notes.trim().take(300),
         )
+    }
+
+    private fun vaccinationPayload(uid: String, normalized: VaccinationModel): Map<String, Any> = mapOf(
+        "userId" to uid,
+        "petId" to normalized.petId,
+        "petName" to normalized.petName,
+        "title" to normalized.title,
+        "dateTime" to normalized.dateTime,
+        "status" to normalized.status,
+        "scheduledDateMillis" to normalized.scheduledDateMillis,
+        "completed" to normalized.completed,
+        "reminderEnabled" to normalized.reminderEnabled,
+        "reminderDaysBefore" to normalized.reminderDaysBefore,
+        "notes" to normalized.notes,
+        "createdAt" to FieldValue.serverTimestamp(),
+        "updatedAt" to FieldValue.serverTimestamp(),
+    )
+
+    fun addVaccination(vaccination: VaccinationModel) {
+        val normalized = normalizeVaccination(vaccination)
         _vaccinations.update { listOf(normalized) + it.filterNot { item -> item.id == normalized.id } }
 
         runCatching {
             val uid = auth.currentUser?.uid ?: return@runCatching
-            val payload = mapOf(
-                "userId" to uid,
-                "petId" to normalized.petId,
-                "petName" to normalized.petName,
-                "title" to normalized.title,
-                "dateTime" to normalized.dateTime,
-                "status" to normalized.status,
-                "scheduledDateMillis" to normalized.scheduledDateMillis,
-                "completed" to normalized.completed,
-                "reminderEnabled" to normalized.reminderEnabled,
-                "reminderDaysBefore" to normalized.reminderDaysBefore,
-                "notes" to normalized.notes,
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp(),
-            )
             firestore.collection("users").document(uid)
-                .collection("vaccinations").document(normalized.id).set(payload)
+                .collection("vaccinations").document(normalized.id)
+                .set(vaccinationPayload(uid, normalized))
                 .addOnFailureListener { e ->
                     handleFirestoreError(e, OperationType.CREATE, "users/$uid/vaccinations/${normalized.id}")
                 }
@@ -817,18 +894,22 @@ object PetRepository {
     fun getMedicalRecordsForPet(petId: String): List<MedicalRecordEntryModel> =
         _medicalRecords.value.filter { it.petId == petId }
 
-    fun addMedicalRecord(record: MedicalRecordEntryModel) {
+    internal fun normalizeMedicalRecord(record: MedicalRecordEntryModel): MedicalRecordEntryModel {
         val petName = record.petName.ifBlank { getPetById(record.petId)?.name.orEmpty() }
         val recordMillis = record.recordDateMillis.takeIf { it > 0L } ?: System.currentTimeMillis()
-        val normalized = record.copy(
+        return record.copy(
             petName = petName.take(60),
             dateTime = record.dateTime.trim().take(40),
-            activityType = record.activityType.trim().take(80),
+            activityType = record.activityType.trim().take(60).ifBlank { "Khám bệnh" },
             description = record.description.trim().take(500),
             photoUri = record.photoUri?.trim()?.take(600),
             emotion = record.emotion.trim().take(40),
             recordDateMillis = recordMillis,
         )
+    }
+
+    fun addMedicalRecord(record: MedicalRecordEntryModel) {
+        val normalized = normalizeMedicalRecord(record)
         _medicalRecords.update { listOf(normalized) + it }
 
         runCatching {
@@ -857,12 +938,12 @@ object PetRepository {
     fun getScheduleById(id: String): ScheduleModel? =
         _schedules.value.find { it.id == id }
 
-    fun addSchedule(schedule: ScheduleModel) {
+    internal fun normalizeSchedule(schedule: ScheduleModel): ScheduleModel {
         val triggerMillis = schedule.triggerAtMillis.takeIf { it > 0L }
             ?: NotificationHelper.parseScheduleMillis(schedule.dateText, schedule.timeText)
             ?: 0L
-        val normalized = schedule.copy(
-            title = schedule.title.trim().take(100),
+        return schedule.copy(
+            title = schedule.title.trim().take(100).ifBlank { "Lịch hẹn" },
             description = schedule.description.trim().take(300),
             petName = schedule.petName.trim().take(60),
             dateText = schedule.dateText.trim().take(30),
@@ -870,27 +951,33 @@ object PetRepository {
             timeOrDateLabel = schedule.timeOrDateLabel.trim().take(40),
             triggerAtMillis = triggerMillis.coerceAtLeast(0L),
         )
+    }
+
+    private fun schedulePayload(uid: String, normalized: ScheduleModel): Map<String, Any> = mapOf(
+        "userId" to uid,
+        "title" to normalized.title,
+        "description" to normalized.description,
+        "petId" to normalized.petId,
+        "petName" to normalized.petName,
+        "dateText" to normalized.dateText,
+        "timeText" to normalized.timeText,
+        "timeOrDateLabel" to normalized.timeOrDateLabel,
+        "triggerAtMillis" to normalized.triggerAtMillis,
+        "reminderEnabled" to normalized.reminderEnabled,
+        "isCompleted" to normalized.isCompleted,
+        "createdAt" to FieldValue.serverTimestamp(),
+        "updatedAt" to FieldValue.serverTimestamp(),
+    )
+
+    fun addSchedule(schedule: ScheduleModel) {
+        val normalized = normalizeSchedule(schedule)
         _schedules.update { it + normalized }
 
         runCatching {
             val uid = auth.currentUser?.uid ?: return@runCatching
-            val payload = mapOf(
-                "userId" to uid,
-                "title" to normalized.title,
-                "description" to normalized.description,
-                "petId" to normalized.petId,
-                "petName" to normalized.petName,
-                "dateText" to normalized.dateText,
-                "timeText" to normalized.timeText,
-                "timeOrDateLabel" to normalized.timeOrDateLabel,
-                "triggerAtMillis" to normalized.triggerAtMillis,
-                "reminderEnabled" to normalized.reminderEnabled,
-                "isCompleted" to normalized.isCompleted,
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp(),
-            )
             firestore.collection("users").document(uid)
-                .collection("schedules").document(normalized.id).set(payload)
+                .collection("schedules").document(normalized.id)
+                .set(schedulePayload(uid, normalized))
                 .addOnFailureListener { e ->
                     handleFirestoreError(e, OperationType.CREATE, "users/$uid/schedules/${normalized.id}")
                 }

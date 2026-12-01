@@ -292,30 +292,37 @@ class AuthViewModel : ViewModel() {
             return
         }
 
+        if (username.isNotEmpty() && !Regex("^[a-z0-9._]{3,40}$").matches(username)) {
+            val error = "Tên đăng nhập phải ít nhất 3 ký tự, chỉ dùng chữ cái, số, _ hoặc ."
+            _uiState.update { it.copy(errorMessage = error) }
+            onError(error)
+            return
+        }
+
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         GoogleSignInHelper.suppressAutoSignIn = false
 
-        auth.createUserWithEmailAndPassword(trimmedInput, pass)
-            .addOnSuccessListener { result ->
-                val user = result.user
-                val uid = user?.uid.orEmpty()
-                if (user != null && name.isNotBlank()) {
-                    val profileUpdates = UserProfileChangeRequest.Builder()
-                        .setDisplayName(name)
-                        .build()
-                    user.updateProfile(profileUpdates)
-                }
-                if (uid.isNotEmpty()) {
-                    val userData = mutableMapOf<String, Any>(
-                        "userId" to uid,
-                        "name" to name.take(80),
-                        "email" to trimmedInput.take(120),
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp(),
-                    )
-                    if (username.isNotEmpty()) {
-                        userData["username"] = username.take(40)
-                        if (Regex("^[a-z0-9._]{3,40}$").matches(username)) {
+        val createAccount = {
+            auth.createUserWithEmailAndPassword(trimmedInput, pass)
+                .addOnSuccessListener { result ->
+                    val user = result.user
+                    val uid = user?.uid.orEmpty()
+                    if (user != null && name.isNotBlank()) {
+                        val profileUpdates = UserProfileChangeRequest.Builder()
+                            .setDisplayName(name)
+                            .build()
+                        user.updateProfile(profileUpdates)
+                    }
+                    if (uid.isNotEmpty()) {
+                        val userData = mutableMapOf<String, Any>(
+                            "userId" to uid,
+                            "name" to name.take(80),
+                            "email" to trimmedInput.take(120),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                        if (username.isNotEmpty()) {
+                            userData["username"] = username.take(40)
                             firestore.collection("usernames").document(username).set(
                                 mapOf(
                                     "userId" to uid,
@@ -326,22 +333,43 @@ class AuthViewModel : ViewModel() {
                                 handleFirestoreError(e, OperationType.CREATE, "usernames/$username")
                             }
                         }
+                        firestore.collection("users").document(uid).set(userData, SetOptions.merge())
+                            .addOnFailureListener { e ->
+                                handleFirestoreError(e, OperationType.WRITE, "users/$uid")
+                            }
                     }
-                    firestore.collection("users").document(uid).set(userData, SetOptions.merge())
-                        .addOnFailureListener { e ->
-                            handleFirestoreError(e, OperationType.WRITE, "users/$uid")
-                        }
+                    PetRepository.updateUserProfile(name = name, email = trimmedInput, isAnonymous = false)
+                    PetRepository.attachUser(uid)
+                    _uiState.update { it.copy(isLoading = false, isRegisterSuccess = true) }
+                    onSuccess(name)
                 }
-                PetRepository.updateUserProfile(name = name, email = trimmedInput, isAnonymous = false)
-                PetRepository.attachUser(uid)
-                _uiState.update { it.copy(isLoading = false, isRegisterSuccess = true) }
-                onSuccess(name)
-            }
-            .addOnFailureListener { e ->
-                val error = mapAuthException(e, "Đăng ký thất bại")
-                _uiState.update { it.copy(isLoading = false, errorMessage = error) }
-                onError(error)
-            }
+                .addOnFailureListener { e ->
+                    val error = mapAuthException(e, "Đăng ký thất bại")
+                    _uiState.update { it.copy(isLoading = false, errorMessage = error) }
+                    onError(error)
+                }
+        }
+
+        if (username.isEmpty()) {
+            createAccount()
+        } else {
+            firestore.collection("usernames").document(username).get()
+                .addOnSuccessListener { doc ->
+                    if (doc.exists()) {
+                        val error = "Tên đăng nhập này đã được sử dụng."
+                        _uiState.update { it.copy(isLoading = false, errorMessage = error) }
+                        onError(error)
+                    } else {
+                        createAccount()
+                    }
+                }
+                .addOnFailureListener { e ->
+                    handleFirestoreError(e, OperationType.GET, "usernames/$username")
+                    val error = mapAuthException(e, "Không thể kiểm tra tên đăng nhập.")
+                    _uiState.update { it.copy(isLoading = false, errorMessage = error) }
+                    onError(error)
+                }
+        }
     }
 
     fun sendForgotPasswordOtp(
@@ -467,10 +495,24 @@ class AuthViewModel : ViewModel() {
             logout(context, onSuccess)
             return
         }
+        val lastSignIn = user.metadata?.lastSignInTimestamp ?: 0L
+        // Avoid wiping Firestore before Auth delete when the session is too old for sensitive operations.
+        if (!user.isAnonymous && (System.currentTimeMillis() - lastSignIn) > 4 * 60 * 1000L) {
+            val err = "Vui lòng đăng nhập lại trước khi xóa tài khoản."
+            _uiState.update { it.copy(isLoading = false, errorMessage = err) }
+            onError(err)
+            return
+        }
         val uid = user.uid
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { PetRepository.deleteUserCloudData(uid) }
+            val cloudResult = runCatching { PetRepository.deleteUserCloudData(uid) }
+            if (cloudResult.isFailure) {
+                val err = "Không thể xóa dữ liệu đám mây. Vui lòng thử lại."
+                _uiState.update { it.copy(isLoading = false, errorMessage = err) }
+                onError(err)
+                return@launch
+            }
             user.delete()
                 .addOnSuccessListener {
                     _uiState.update { it.copy(isLoading = false) }
@@ -508,7 +550,7 @@ class AuthViewModel : ViewModel() {
                         "userId" to uid,
                         "name" to displayName.take(80),
                         "email" to email.take(120),
-                        "lastLogin" to System.currentTimeMillis(),
+                        "lastLogin" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp(),
                     )
                     if (photoUrl != null) userData["avatarUri"] = photoUrl.take(600)
