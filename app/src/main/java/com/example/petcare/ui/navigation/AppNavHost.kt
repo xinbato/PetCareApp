@@ -193,7 +193,13 @@ fun AppNavHost(
                 onProfileTabClick = { navController.navigateToTab(PetCareTab.PROFILE) },
                 onScheduleClick = { scheduleId ->
                     navController.navigate(AppRoute.AddEditSchedule.createRoute(scheduleId))
-                }
+                },
+                onVaccinationClick = { petId ->
+                    navController.navigate(AppRoute.Vaccination.createRoute(petId.ifBlank { "all" }))
+                },
+                onMedicationClick = { petId ->
+                    navController.navigate(AppRoute.Medication.createRoute(petId))
+                },
             )
         }
 
@@ -429,6 +435,8 @@ fun AppNavHost(
                 modifier = Modifier.fillMaxSize(),
                 onAddScheduleClick = { navController.navigate(AppRoute.AddEditSchedule.createRoute(null)) },
                 onEditScheduleClick = { scheduleId -> navController.navigate(AppRoute.AddEditSchedule.createRoute(scheduleId)) },
+                onVaccinationClick = { petId -> navController.navigate(AppRoute.Vaccination.createRoute(petId.ifBlank { "all" })) },
+                onMedicationClick = { petId -> navController.navigate(AppRoute.Medication.createRoute(petId)) },
                 onTabSelected = { tab -> navController.navigateToTab(tab) }
             )
         }

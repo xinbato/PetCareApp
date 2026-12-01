@@ -1,6 +1,8 @@
 package com.example.petcare.ui.screens
-import androidx.compose.material3.MaterialTheme
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,29 +23,39 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.petcare.data.model.MedicalRecordEntryModel
 import com.example.petcare.ui.components.KeyboardArrowLeftIcon
 import com.example.petcare.ui.components.PetCareIcons
 import com.example.petcare.ui.theme.PetCareTheme
-import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
+import com.example.petcare.utils.PetPhotoStorage
+import kotlinx.coroutines.launch
+import java.io.File
 import java.util.UUID
 
 @Composable
@@ -74,12 +86,38 @@ fun AddNewMedicalRecordBookScreen(
         )
     }
 
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
     var petNameInput by remember(currentPet.name) { mutableStateOf(currentPet.name) }
     var dateTime by remember { mutableStateOf(nowFormatted) }
     var activityType by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var photoAttached by remember { mutableStateOf(false) }
+    var photoUri by remember { mutableStateOf("") }
+    var isSavingPhoto by remember { mutableStateOf(false) }
+    var photoErrorMessage by remember { mutableStateOf<String?>(null) }
     var emotionInput by remember { mutableStateOf("") }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            isSavingPhoto = true
+            photoErrorMessage = null
+            coroutineScope.launch {
+                val savedPath = PetPhotoStorage.copyUriToInternalStorage(context, uri).orEmpty()
+                if (savedPath.isNotBlank()) {
+                    if (photoUri.isNotBlank()) {
+                        PetPhotoStorage.deleteOwnedPetPhoto(context, photoUri)
+                    }
+                    photoUri = savedPath
+                } else {
+                    photoErrorMessage = "Không thể đọc ảnh đã chọn. Vui lòng thử lại."
+                }
+                isSavingPhoto = false
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -99,7 +137,12 @@ fun AddNewMedicalRecordBookScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = onBackClick,
+                    onClick = {
+                        if (photoUri.isNotBlank()) {
+                            PetPhotoStorage.deleteOwnedPetPhoto(context, photoUri)
+                        }
+                        onBackClick()
+                    },
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
@@ -157,32 +200,108 @@ fun AddNewMedicalRecordBookScreen(
                 )
 
                 // Field 5: "Ảnh / video"
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                        .clickable { photoAttached = !photoAttached }
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = if (photoAttached) "Đã đính kèm ảnh" else "Ảnh / video",
-                            fontSize = 15.sp,
-                            color = if (photoAttached) MaterialTheme.colorScheme.accentText else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            fontWeight = if (photoAttached) FontWeight.SemiBold else FontWeight.Normal
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (photoUri.isNotBlank()) {
+                        val modelData: Any = remember(photoUri) {
+                            if (photoUri.startsWith("/")) File(photoUri) else photoUri
+                        }
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(modelData)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = "Ảnh đính kèm sổ bệnh",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                         )
-                        Icon(
-                            imageVector = if (photoAttached) PetCareIcons.Check else PetCareIcons.Camera,
-                            contentDescription = "Ảnh",
-                            tint = if (photoAttached) MaterialTheme.colorScheme.accentText else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                enabled = !isSavingPhoto,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = if (isSavingPhoto) "Đang xử lý..." else "Đổi ảnh",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    PetPhotoStorage.deleteOwnedPetPhoto(context, photoUri)
+                                    photoUri = ""
+                                    photoErrorMessage = null
+                                },
+                                enabled = !isSavingPhoto,
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(
+                                    text = "Xóa ảnh",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                                .clickable(enabled = !isSavingPhoto) {
+                                    photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                }
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = if (isSavingPhoto) "Đang lưu ảnh..." else "Chọn ảnh từ thư viện",
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                )
+                                if (isSavingPhoto) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = PetCareIcons.Camera,
+                                        contentDescription = "Chọn ảnh",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (photoErrorMessage != null) {
+                        Text(
+                            text = photoErrorMessage.orEmpty(),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error
                         )
                     }
                 }
@@ -218,7 +337,7 @@ fun AddNewMedicalRecordBookScreen(
                                 dateTime = finalDateTime,
                                 activityType = finalActivity,
                                 description = finalDesc,
-                                photoUri = if (photoAttached) "attached" else null,
+                                photoUri = photoUri.ifBlank { null },
                                 emotion = emotionInput.trim().ifEmpty { "Bình thường" }
                             )
                         )
@@ -229,7 +348,7 @@ fun AddNewMedicalRecordBookScreen(
                         .height(52.dp),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    enabled = true
+                    enabled = !isSavingPhoto
                 ) {
                     Text(
                         text = "Lưu",

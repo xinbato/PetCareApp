@@ -5,6 +5,8 @@ import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.petcare.data.repository.PetRepository
+import com.example.petcare.firebase.OperationType
+import com.example.petcare.firebase.handleFirestoreError
 import com.example.petcare.utils.GoogleSignInHelper
 import com.example.petcare.utils.InputType
 import com.example.petcare.utils.InputTypeUtils
@@ -148,6 +150,9 @@ class AuthViewModel : ViewModel() {
                     )
                     firestore.collection("users").document(uid)
                         .set(userData, SetOptions.merge())
+                        .addOnFailureListener { e ->
+                            handleFirestoreError(e, OperationType.WRITE, "users/$uid")
+                        }
                 }
                 PetRepository.updateUserProfile(name = "Khách", email = "", isAnonymous = true)
                 PetRepository.attachUser(uid)
@@ -195,6 +200,9 @@ class AuthViewModel : ViewModel() {
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
                 firestore.collection("users").document(user.uid).set(updates, SetOptions.merge())
+                    .addOnFailureListener { e ->
+                        handleFirestoreError(e, OperationType.WRITE, "users/${user.uid}")
+                    }
                 PetRepository.updateUserProfile(name = cleanName, email = cleanEmail, isAnonymous = false)
                 _uiState.update { it.copy(isLoading = false) }
                 onSuccess()
@@ -248,6 +256,7 @@ class AuthViewModel : ViewModel() {
                     }
                 }
                 .addOnFailureListener { e ->
+                    handleFirestoreError(e, OperationType.GET, "usernames/$normalizedUsername")
                     val error = mapAuthException(e, "Không thể kết nối đến máy chủ")
                     _uiState.update { it.copy(isLoading = false, errorMessage = error) }
                     onError(error)
@@ -346,10 +355,15 @@ class AuthViewModel : ViewModel() {
                                     "email" to trimmedInput.take(120),
                                     "updatedAt" to FieldValue.serverTimestamp(),
                                 )
-                            )
+                            ).addOnFailureListener { e ->
+                                handleFirestoreError(e, OperationType.CREATE, "usernames/$username")
+                            }
                         }
                     }
                     firestore.collection("users").document(uid).set(userData, SetOptions.merge())
+                        .addOnFailureListener { e ->
+                            handleFirestoreError(e, OperationType.WRITE, "users/$uid")
+                        }
                 }
                 PetRepository.updateUserProfile(name = name, email = trimmedInput, isAnonymous = false)
                 PetRepository.attachUser(uid)
@@ -391,7 +405,8 @@ class AuthViewModel : ViewModel() {
                     onError(error)
                 }
         } else {
-            firestore.collection("usernames").document(target.lowercase()).get()
+            val normalizedUsername = target.lowercase()
+            firestore.collection("usernames").document(normalizedUsername).get()
                 .addOnSuccessListener { doc ->
                     val email = doc.getString("email")
                     if (!email.isNullOrBlank()) {
@@ -413,6 +428,7 @@ class AuthViewModel : ViewModel() {
                     }
                 }
                 .addOnFailureListener { e ->
+                    handleFirestoreError(e, OperationType.GET, "usernames/$normalizedUsername")
                     val error = mapAuthException(e, "Lỗi kết nối cơ sở dữ liệu")
                     _uiState.update { it.copy(isLoading = false, errorMessage = error) }
                     onError(error)
@@ -519,6 +535,9 @@ class AuthViewModel : ViewModel() {
                     if (!phone.isNullOrBlank()) userData["phone"] = phone.take(30)
 
                     firestore.collection("users").document(uid).set(userData, SetOptions.merge())
+                        .addOnFailureListener { e ->
+                            handleFirestoreError(e, OperationType.WRITE, "users/$uid")
+                        }
                 }
                 PetRepository.updateUserProfile(
                     name = displayName,

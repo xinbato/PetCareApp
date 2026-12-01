@@ -36,13 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.petcare.data.model.ScheduleModel
 import com.example.petcare.ui.components.PetCareAdaptiveTabScaffold
 import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.ScheduleSkeleton
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.accentText
+import com.example.petcare.ui.viewmodel.CalendarEntry
+import com.example.petcare.ui.viewmodel.CalendarItemType
 import com.example.petcare.ui.viewmodel.CalendarViewModel
 
 @Composable
@@ -51,10 +52,12 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = viewModel(),
     onAddScheduleClick: () -> Unit = {},
     onEditScheduleClick: (String) -> Unit = {},
+    onVaccinationClick: (String) -> Unit = {},
+    onMedicationClick: (String) -> Unit = {},
     onTabSelected: (PetCareTab) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val schedules = uiState.schedules
+    val hasAnyItems = uiState.todayItems.isNotEmpty() || uiState.upcomingItems.isNotEmpty()
     val colorScheme = MaterialTheme.colorScheme
 
     PetCareAdaptiveTabScaffold(
@@ -92,7 +95,7 @@ fun CalendarScreen(
         },
     ) { innerPadding ->
         SmoothSkeletonWrapper(
-            isLoading = uiState.isLoading && schedules.isEmpty(),
+            isLoading = uiState.isLoading && !hasAnyItems,
             skeleton = {
                 ScheduleSkeleton(
                     modifier = Modifier
@@ -133,13 +136,13 @@ fun CalendarScreen(
 
                 // Today Green Banner Card
                 TodayGreenBannerCard(
-                    todayCount = uiState.todaySchedules.size
+                    todayCount = uiState.todayItems.size
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Schedule list
-                if (schedules.isEmpty()) {
+                if (!hasAnyItems) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -153,7 +156,14 @@ fun CalendarScreen(
                         )
                     }
                 } else {
-                    if (uiState.todaySchedules.isNotEmpty()) {
+                    val onEntryClick: (CalendarEntry) -> Unit = { entry ->
+                        when (entry.type) {
+                            CalendarItemType.SCHEDULE -> onEditScheduleClick(entry.sourceId)
+                            CalendarItemType.VACCINATION -> onVaccinationClick(entry.petId)
+                            CalendarItemType.MEDICATION -> onMedicationClick(entry.petId)
+                        }
+                    }
+                    if (uiState.todayItems.isNotEmpty()) {
                         Text(
                             text = "Việc hôm nay",
                             fontSize = 18.sp,
@@ -162,17 +172,17 @@ fun CalendarScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            uiState.todaySchedules.forEach { schedule ->
+                            uiState.todayItems.forEach { entry ->
                                 ScheduleCardItem(
-                                    schedule = schedule,
-                                    onClick = { onEditScheduleClick(schedule.id) }
+                                    entry = entry,
+                                    onClick = { onEntryClick(entry) }
                                 )
                             }
                         }
                         Spacer(modifier = Modifier.height(20.dp))
                     }
 
-                    if (uiState.upcomingSchedules.isNotEmpty()) {
+                    if (uiState.upcomingItems.isNotEmpty()) {
                         Text(
                             text = "Việc sắp tới",
                             fontSize = 18.sp,
@@ -181,10 +191,10 @@ fun CalendarScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            uiState.upcomingSchedules.forEach { schedule ->
+                            uiState.upcomingItems.forEach { entry ->
                                 ScheduleCardItem(
-                                    schedule = schedule,
-                                    onClick = { onEditScheduleClick(schedule.id) }
+                                    entry = entry,
+                                    onClick = { onEntryClick(entry) }
                                 )
                             }
                         }
@@ -278,7 +288,7 @@ private fun TodayGreenBannerCard(
 
 @Composable
 private fun ScheduleCardItem(
-    schedule: ScheduleModel,
+    entry: CalendarEntry,
     onClick: () -> Unit
 ) {
     Box(
@@ -294,9 +304,9 @@ private fun ScheduleCardItem(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Time / Tag Label (e.g., 18:00, Ngày mai, Thứ 7)
+            // Time / Tag Label (e.g., 08:00, Ngày mai, Hôm nay)
             Text(
-                text = schedule.timeOrDateLabel,
+                text = entry.timeOrDateLabel,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.accentText,
@@ -305,23 +315,25 @@ private fun ScheduleCardItem(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // Title & Pet Name
+            // Title & Pet / Type Subtitle
             Column(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = schedule.title,
+                    text = entry.title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = schedule.petName,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (entry.subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = entry.subtitle,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

@@ -2,7 +2,9 @@ package com.example.petcare.firebase
 
 import android.util.Log
 import com.example.petcare.BuildConfig
+import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.crashlytics.crashlytics
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
@@ -17,8 +19,34 @@ enum class OperationType(val value: String) {
     WRITE("write"),
 }
 
+internal var firestoreCrashlyticsReporter: (
+    rootError: Throwable,
+    operationType: OperationType,
+    path: String?,
+    diagnosticJson: String,
+) -> Unit = ::defaultRecordFirestoreErrorToCrashlytics
+
+private fun defaultRecordFirestoreErrorToCrashlytics(
+    rootError: Throwable,
+    operationType: OperationType,
+    path: String?,
+    diagnosticJson: String,
+) {
+    runCatching {
+        val crashlytics = Firebase.crashlytics
+        crashlytics.setCustomKey("firestore_operation", operationType.value)
+        crashlytics.setCustomKey("firestore_path", path.orEmpty())
+        if (rootError is FirebaseFirestoreException) {
+            crashlytics.setCustomKey("firestore_code", rootError.code.name)
+        }
+        crashlytics.log("Firestore Error: $diagnosticJson")
+        crashlytics.recordException(rootError)
+    }
+}
+
 /**
- * Logs structured Firestore operation diagnostics without leaking auth details in release builds.
+ * Logs structured Firestore operation diagnostics and records non-fatal exceptions to Crashlytics
+ * without leaking auth details in release builds.
  */
 fun handleFirestoreError(
     exception: Throwable,
@@ -60,5 +88,8 @@ fun handleFirestoreError(
 
     val jsonString = errorInfoJson.toString()
     Log.e("FirestoreError", "[ERROR] Firestore Error: $jsonString")
+    if (rootError !is CancellationException) {
+        firestoreCrashlyticsReporter(rootError, operationType, path, jsonString)
+    }
     return jsonString
 }

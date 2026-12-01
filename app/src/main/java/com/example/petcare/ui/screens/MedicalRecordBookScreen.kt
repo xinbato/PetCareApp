@@ -29,13 +29,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.petcare.data.model.MedicalRecordEntryModel
 import com.example.petcare.ui.components.KeyboardArrowLeftIcon
 import com.example.petcare.ui.components.PetCareIcons
@@ -44,6 +48,8 @@ import com.example.petcare.ui.components.PetCareTabBar
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.accentText
 import com.example.petcare.ui.viewmodel.HealthViewModel
+import java.io.File
+import java.net.URI
 
 @Composable
 fun MedicalRecordBookScreen(
@@ -180,11 +186,30 @@ fun MedicalRecordBookScreen(
     }
 }
 
+internal fun resolveMedicalRecordPhotoUri(rawPhotoUri: String?): String? {
+    val trimmed = rawPhotoUri?.trim().orEmpty()
+    if (trimmed.isBlank() || trimmed.equals("attached", ignoreCase = true)) return null
+    return when {
+        trimmed.startsWith("file:/") -> {
+            val exists = runCatching { File(URI(trimmed)).exists() }.getOrDefault(false)
+            if (exists) trimmed else null
+        }
+        trimmed.startsWith("/") -> if (File(trimmed).exists()) trimmed else null
+        trimmed.startsWith("content://") ||
+            trimmed.startsWith("http://") ||
+            trimmed.startsWith("https://") -> trimmed
+        else -> null
+    }
+}
+
 @Composable
 fun MedicalRecordCard(
     record: MedicalRecordEntryModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val validPhotoUri = resolveMedicalRecordPhotoUri(record.photoUri)
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -209,8 +234,24 @@ fun MedicalRecordCard(
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (validPhotoUri != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val modelData: Any = if (validPhotoUri.startsWith("/")) File(validPhotoUri) else validPhotoUri
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(modelData)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "Ảnh sổ bệnh",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+            }
             if (record.emotion.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Cảm xúc: ${record.emotion}",
                     fontSize = 12.sp,

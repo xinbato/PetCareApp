@@ -24,6 +24,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.WriteBatch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -558,6 +559,9 @@ object PetRepository {
                 .addOnSuccessListener { snap ->
                     snap.documents.mapTo(childRefs) { it.reference }
                 }
+                .addOnFailureListener { e ->
+                    handleFirestoreError(e, OperationType.LIST, "users/$uid/$col")
+                }
                 .addOnCompleteListener {
                     remaining--
                     if (remaining == 0) {
@@ -604,6 +608,9 @@ object PetRepository {
                 root.collection(col).whereEqualTo("petId", id).get()
                     .addOnSuccessListener { snap ->
                         snap.documents.mapTo(refs) { it.reference }
+                    }
+                    .addOnFailureListener { e ->
+                        handleFirestoreError(e, OperationType.LIST, "users/$uid/$col")
                     }
                     .addOnCompleteListener {
                         remaining--
@@ -1052,24 +1059,39 @@ object PetRepository {
     }
 
     suspend fun deleteUserCloudData(uid: String) {
-        val root = firestore.collection("users").document(uid)
-        val refsToDelete = mutableListOf<DocumentReference>()
-        val allCols = listOf("pets") + PET_CHILD_COLLECTIONS
-        for (col in allCols) {
-            val snap = root.collection(col).get().await()
-            snap.documents.mapTo(refsToDelete) { it.reference }
-        }
-        val userDoc = root.get().await()
-        val username = userDoc.getString("username")?.trim()?.lowercase().orEmpty()
-        if (username.isNotEmpty()) {
-            refsToDelete.add(firestore.collection("usernames").document(username))
-        }
-        refsToDelete.add(root)
+        var currentOp = OperationType.LIST
+        var currentPath = "users/$uid"
+        try {
+            val root = firestore.collection("users").document(uid)
+            val refsToDelete = mutableListOf<DocumentReference>()
+            val allCols = listOf("pets") + PET_CHILD_COLLECTIONS
+            for (col in allCols) {
+                currentOp = OperationType.LIST
+                currentPath = "users/$uid/$col"
+                val snap = root.collection(col).get().await()
+                snap.documents.mapTo(refsToDelete) { it.reference }
+            }
+            currentOp = OperationType.GET
+            currentPath = "users/$uid"
+            val userDoc = root.get().await()
+            val username = userDoc.getString("username")?.trim()?.lowercase().orEmpty()
+            if (username.isNotEmpty()) {
+                refsToDelete.add(firestore.collection("usernames").document(username))
+            }
+            refsToDelete.add(root)
 
-        refsToDelete.chunked(MAX_BATCH_OPS).forEach { chunk ->
-            val batch = firestore.batch()
-            chunk.forEach { batch.delete(it) }
-            batch.commit().await()
+            currentOp = OperationType.DELETE
+            currentPath = "users/$uid"
+            refsToDelete.chunked(MAX_BATCH_OPS).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { batch.delete(it) }
+                batch.commit().await()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, currentOp, currentPath)
+            throw e
         }
     }
 

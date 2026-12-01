@@ -57,13 +57,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.petcare.data.model.PetModel
-import com.example.petcare.data.model.ScheduleModel
 import com.example.petcare.ui.components.HomeSkeleton
 import com.example.petcare.ui.components.PetAvatar
 import com.example.petcare.ui.components.PetCareAdaptiveTabScaffold
 import com.example.petcare.ui.components.PetCareTab
 import com.example.petcare.ui.components.PetCareTabBar
 import com.example.petcare.ui.components.SmoothSkeletonWrapper
+import com.example.petcare.ui.viewmodel.CalendarEntry
+import com.example.petcare.ui.viewmodel.CalendarItemType
 import com.example.petcare.ui.viewmodel.SettingsViewModel
 import com.example.petcare.ui.theme.PetCareTheme
 import com.example.petcare.ui.theme.accentText
@@ -98,6 +99,8 @@ fun HomeScreen(
     onMapTabClick: () -> Unit = {},
     onProfileTabClick: () -> Unit = {},
     onScheduleClick: (String) -> Unit = {},
+    onVaccinationClick: (String) -> Unit = {},
+    onMedicationClick: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -168,11 +171,17 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 UpcomingScheduleSection(
-                    schedules = uiState.schedules,
-                    onToggleComplete = { scheduleId ->
-                        viewModel.toggleScheduleComplete(scheduleId)
+                    entries = uiState.todayItems,
+                    onToggleComplete = { entry ->
+                        viewModel.toggleEntryComplete(entry)
                     },
-                    onScheduleClick = onScheduleClick,
+                    onEntryClick = { entry ->
+                        when (entry.type) {
+                            CalendarItemType.SCHEDULE -> onScheduleClick(entry.sourceId)
+                            CalendarItemType.VACCINATION -> onVaccinationClick(entry.petId)
+                            CalendarItemType.MEDICATION -> onMedicationClick(entry.petId)
+                        }
+                    },
                     onViewAllClick = onCalendarTabClick,
                 )
 
@@ -552,9 +561,9 @@ private fun ServiceCard(
 
 @Composable
 private fun UpcomingScheduleSection(
-    schedules: List<ScheduleModel>,
-    onToggleComplete: (String) -> Unit,
-    onScheduleClick: (String) -> Unit = {},
+    entries: List<CalendarEntry>,
+    onToggleComplete: (CalendarEntry) -> Unit,
+    onEntryClick: (CalendarEntry) -> Unit = {},
     onViewAllClick: () -> Unit = {},
 ) {
     Column(
@@ -584,7 +593,7 @@ private fun UpcomingScheduleSection(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (schedules.isEmpty()) {
+        if (entries.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -608,11 +617,11 @@ private fun UpcomingScheduleSection(
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                schedules.take(3).forEach { schedule ->
+                entries.take(3).forEach { entry ->
                     ScheduleCardItem(
-                        schedule = schedule,
-                        onToggleComplete = { onToggleComplete(schedule.id) },
-                        onClick = { onScheduleClick(schedule.id) },
+                        entry = entry,
+                        onToggleComplete = { onToggleComplete(entry) },
+                        onClick = { onEntryClick(entry) },
                     )
                 }
             }
@@ -622,7 +631,7 @@ private fun UpcomingScheduleSection(
 
 @Composable
 private fun ScheduleCardItem(
-    schedule: ScheduleModel,
+    entry: CalendarEntry,
     onToggleComplete: () -> Unit,
     onClick: () -> Unit = {},
 ) {
@@ -653,15 +662,15 @@ private fun ScheduleCardItem(
                         modifier = Modifier
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(if (schedule.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
+                            .background(if (entry.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
                             .border(
                                 1.5.dp,
-                                if (schedule.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                if (entry.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                 CircleShape,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (schedule.isCompleted) {
+                        if (entry.isCompleted) {
                             Text(
                                 text = "✓",
                                 fontSize = 12.sp,
@@ -680,37 +689,46 @@ private fun ScheduleCardItem(
                         .padding(vertical = 8.dp),
                 ) {
                     Text(
-                        text = schedule.title,
+                        text = entry.title,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (schedule.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        color = if (entry.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Pets,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.accentText,
-                            modifier = Modifier.size(12.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = schedule.petName,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.accentText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "  •  ${schedule.timeText.ifEmpty { schedule.dateText }}",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (entry.petName.isNotBlank()) {
+                            Icon(
+                                imageVector = Icons.Default.Pets,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.accentText,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = entry.petName,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.accentText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        val metaLabel = if (entry.petName.isNotBlank() && entry.timeOrDateLabel.isNotBlank()) {
+                            "  •  ${entry.timeOrDateLabel}"
+                        } else {
+                            entry.timeOrDateLabel
+                        }
+                        if (metaLabel.isNotBlank()) {
+                            Text(
+                                text = metaLabel,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -725,7 +743,7 @@ private fun ScheduleCardItem(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = schedule.description.ifEmpty { "Lịch hẹn" },
+                    text = entry.badge.ifEmpty { "Lịch hẹn" },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,

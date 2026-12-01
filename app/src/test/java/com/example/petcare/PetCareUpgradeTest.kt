@@ -3,6 +3,7 @@ package com.example.petcare
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import com.example.petcare.data.model.AppSettings
+import com.example.petcare.data.model.MedicationModel
 import com.example.petcare.data.model.PetModel
 import com.example.petcare.data.model.PetPlaceModel
 import com.example.petcare.data.model.ScheduleModel
@@ -12,15 +13,23 @@ import com.example.petcare.data.repository.PetRepository
 import com.example.petcare.data.repository.PlacesRepository
 import com.example.petcare.data.repository.RouteInfo
 import com.example.petcare.data.repository.SettingsRepository
+import com.example.petcare.firebase.OperationType
+import com.example.petcare.firebase.firestoreCrashlyticsReporter
+import com.example.petcare.firebase.handleFirestoreError
 import com.example.petcare.ui.screens.buildPetSummaryText
+import com.example.petcare.ui.screens.resolveMedicalRecordPhotoUri
+import com.example.petcare.ui.viewmodel.CalendarItemType
 import com.example.petcare.ui.viewmodel.MapViewModel
+import com.example.petcare.ui.viewmodel.buildCalendarEntries
 import com.example.petcare.utils.DateUtils
 import com.example.petcare.utils.GeminiPetScanner
 import com.example.petcare.utils.NotificationHelper
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.util.CustomClassMapper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -415,5 +424,150 @@ class PetCareUpgradeTest {
             vmStore.clear()
             Dispatchers.resetMain()
         }
+    }
+
+    @Test
+    fun `handleFirestoreError reports permission-denied to Crashlytics and skips standalone cancellation`() {
+        val previousReporter = firestoreCrashlyticsReporter
+        val recorded = mutableListOf<Triple<Throwable, OperationType, String?>>()
+        firestoreCrashlyticsReporter = { rootError, opType, path, _ ->
+            recorded += Triple(rootError, opType, path)
+        }
+        try {
+            val permissionDenied = FirebaseFirestoreException(
+                "Missing or insufficient permissions.",
+                FirebaseFirestoreException.Code.PERMISSION_DENIED,
+            )
+            val wrapped = RuntimeException("wrapper", permissionDenied)
+
+            val json = handleFirestoreError(wrapped, OperationType.LIST, "users/u1/pets")
+            assertTrue(json.contains("Missing or insufficient permissions."))
+            assertEquals(1, recorded.size)
+            assertEquals(permissionDenied, recorded.single().first)
+            assertEquals(OperationType.LIST, recorded.single().second)
+            assertEquals("users/u1/pets", recorded.single().third)
+
+            handleFirestoreError(CancellationException("cancelled"), OperationType.GET, "users/u1")
+            assertEquals(1, recorded.size)
+        } finally {
+            firestoreCrashlyticsReporter = previousReporter
+        }
+
+        // Default Crashlytics reporter must not crash when Firebase is not initialized in unit tests.
+        val fallbackJson = handleFirestoreError(
+            FirebaseFirestoreException("Denied", FirebaseFirestoreException.Code.PERMISSION_DENIED),
+            OperationType.WRITE,
+            "users/u1",
+        )
+        assertTrue(fallbackJson.contains("Denied"))
+    }
+
+    @Test
+    fun `resolveMedicalRecordPhotoUri rejects legacy flag and missing files while keeping valid uris`() {
+        assertNull(resolveMedicalRecordPhotoUri(null))
+        assertNull(resolveMedicalRecordPhotoUri(""))
+        assertNull(resolveMedicalRecordPhotoUri("attached"))
+        assertNull(resolveMedicalRecordPhotoUri("file:///nonexistent/path/photo.jpg"))
+        assertEquals("https://example.com/pet.jpg", resolveMedicalRecordPhotoUri(" https://example.com/pet.jpg "))
+        assertEquals("content://media/external/images/1", resolveMedicalRecordPhotoUri("content://media/external/images/1"))
+
+        val tempFile = java.io.File.createTempFile("medical_record_", ".jpg")
+        try {
+            val androidFileUri = android.net.Uri.fromFile(tempFile).toString()
+            assertEquals(androidFileUri, resolveMedicalRecordPhotoUri(androidFileUri))
+            val javaFileUri = tempFile.toURI().toString()
+            assertEquals(javaFileUri, resolveMedicalRecordPhotoUri(javaFileUri))
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    @Test
+    fun `buildCalendarEntries includes upcoming vaccinations and active medications`() {
+        val todayStr = DateUtils.formatDate(DateUtils.startOfTodayMillis())
+        val tomorrowMillis = DateUtils.daysFromNowMillis(1)
+        val tomorrowStr = DateUtils.formatDate(tomorrowMillis)
+        val pets = listOf(PetModel(id = "p1", name = "Milo"))
+
+        val schedules = listOf(
+            ScheduleModel(
+                id = "s1",
+                title = "cơm tấm nước tương",
+                petId = "p1",
+                petName = "Milo",
+                dateText = tomorrowStr,
+                timeOrDateLabel = "Ngày mai",
+                triggerAtMillis = tomorrowMillis,
+            )
+        )
+        val vaccinations = listOf(
+            VaccinationModel(
+                id = "v1",
+                petId = "p1",
+                title = "Kennel Cough",
+                dateTime = tomorrowStr,
+                status = "Sắp tới",
+                scheduledDateMillis = tomorrowMillis,
+                completed = false,
+            ),
+            VaccinationModel(
+                id = "v2",
+                petId = "p1",
+                title = "Dại",
+                dateTime = todayStr,
+                status = "Đã tiêm",
+                completed = true,
+            ),
+        )
+        val medications = listOf(
+            MedicationModel(
+                id = "m1",
+                petId = "p1",
+                name = "Omega 3",
+                dosage = "1 viên",
+                scheduleTime = "08:00 • mỗi ngày",
+                status = "Đang dùng",
+                reminderHour = 8L,
+                reminderMinute = 0L,
+                active = true,
+            ),
+            MedicationModel(
+                id = "m2",
+                petId = "p1",
+                name = "Kháng sinh cũ",
+                status = "Đã xong",
+                active = false,
+            ),
+        )
+
+        val (todayItems, upcomingItems) = buildCalendarEntries(
+            schedules = schedules,
+            vaccinations = vaccinations,
+            medications = medications,
+            pets = pets,
+        )
+
+        assertEquals(1, todayItems.size)
+        assertEquals(CalendarItemType.MEDICATION, todayItems.single().type)
+        assertEquals("Omega 3", todayItems.single().title)
+        assertEquals("08:00", todayItems.single().timeOrDateLabel)
+        assertEquals("Milo", todayItems.single().petName)
+        assertEquals("Thuốc", todayItems.single().badge)
+        assertFalse(todayItems.single().isCompleted)
+
+        val (takenTodayItems, _) = buildCalendarEntries(
+            schedules = emptyList(),
+            vaccinations = emptyList(),
+            medications = listOf(medications.first().copy(lastTakenDateKey = DateUtils.todayKey())),
+            pets = pets,
+        )
+        assertTrue(takenTodayItems.single().isCompleted)
+
+        assertEquals(2, upcomingItems.size)
+        assertTrue(upcomingItems.any { it.type == CalendarItemType.SCHEDULE && it.title == "cơm tấm nước tương" })
+        val vacEntry = upcomingItems.first { it.type == CalendarItemType.VACCINATION }
+        assertEquals("Kennel Cough", vacEntry.title)
+        assertEquals("Ngày mai", vacEntry.timeOrDateLabel)
+        assertTrue(vacEntry.subtitle.contains("Milo"))
     }
 }
