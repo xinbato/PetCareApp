@@ -218,9 +218,12 @@ fun HelpSupportScreen(
                                 Toast.makeText(context, "Vui lòng nhập nội dung cần hỗ trợ.", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
-                            val subject = if (selectedOption == "report") "[PetCare] Báo lỗi ứng dụng" else "[PetCare] Yêu cầu hỗ trợ"
+                            val subject = if (selectedOption == "report") "Báo cáo vấn đề" else "Liên hệ hỗ trợ"
+                            val mailtoUri = Uri.parse(
+                                "mailto:support.petcare.app@gmail.com?subject=${Uri.encode(subject)}&body=${Uri.encode(note)}"
+                            )
                             val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:support.petcare.app@gmail.com")
+                                data = mailtoUri
                                 putExtra(Intent.EXTRA_SUBJECT, subject)
                                 putExtra(Intent.EXTRA_TEXT, note)
                             }
